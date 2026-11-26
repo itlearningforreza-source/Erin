@@ -143,6 +143,7 @@ export function Panel({ panel, isActive }: PanelProps) {
 
 import { WatchlistPanel } from './WatchlistPanel';
 import { ChartPanel } from './ChartPanel';
+import { ScreenerPanel } from './ScreenerPanel';
 
 function renderPanelContent(panel: PanelConfig) {
   switch (panel.type) {
@@ -150,6 +151,8 @@ function renderPanelContent(panel: PanelConfig) {
       return <WatchlistPanel />;
     case 'chart':
       return <ChartPanel />;
+    case 'screener':
+      return <ScreenerPanel />;
     case 'news':
       return <NewsPanel />;
     case 'notebook':

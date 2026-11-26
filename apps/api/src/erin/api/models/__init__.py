@@ -148,7 +148,7 @@ class MarketCalendar(BaseModel):
 class CompanyBase(BaseModel):
     cik: str
     name: str
-    tickers: Dict[str, str]
+    tickers: List[str]
     primary_exchange: str
     currency: CurrencyCode
     sector: Optional[str] = None

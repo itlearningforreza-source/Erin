@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 
 export interface PanelConfig {
   id: string;
-  type: 'watchlist' | 'chart' | 'news' | 'notebook' | 'settings' | 'custom';
+  type: 'watchlist' | 'chart' | 'news' | 'notebook' | 'settings' | 'screener' | 'custom';
   title: string;
   position: { x: number; y: number; w: number; h: number };
   minW?: number;

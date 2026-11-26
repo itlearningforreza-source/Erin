@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime
 from decimal import Decimal
+import json
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import (
@@ -10,7 +11,24 @@ from erin.api.models import (
     FinancialRatio, ValuationModelResponse, ValuationModelType, ValuationRunRequest, ValuationRunResponse
 )
 
-router = APIRouter(prefix="/api/v1/companies", tags=["companies"])
+router = APIRouter(prefix="", tags=["companies"])
+
+
+def parse_company(row) -> dict:
+    """Parse company row from database, converting JSON fields."""
+    company = dict(row)
+    if company.get("tickers") and isinstance(company["tickers"], str):
+        try:
+            company["tickers"] = json.loads(company["tickers"])
+        except:
+            company["tickers"] = {}
+    if company.get("headquarters") and isinstance(company["headquarters"], str):
+        try:
+            company["headquarters"] = json.loads(company["headquarters"])
+        except:
+            company["headquarters"] = {}
+    return company
+
 
 @router.get("", response_model=Dict[str, Any])
 async def search_companies(
@@ -34,7 +52,7 @@ async def search_companies(
         params.append(limit)
         
         cursor = conn.execute(query, params)
-        companies = [CompanyResponse(**dict(row)) for row in cursor.fetchall()]
+        companies = [CompanyResponse(**parse_company(row)) for row in cursor.fetchall()]
         
         count_query = "SELECT COUNT(*) FROM companies WHERE is_active = 1"
         count_params = []
@@ -50,6 +68,7 @@ async def search_companies(
         
         return {"items": companies, "total": total, "page": 1, "page_size": limit}
 
+
 @router.get("/{company_id}", response_model=CompanyResponse)
 async def get_company(company_id: str, db = Depends(get_sqlite_db)):
     with sqlite_transaction() as conn:
@@ -57,7 +76,8 @@ async def get_company(company_id: str, db = Depends(get_sqlite_db)):
         company = cursor.fetchone()
         if not company:
             raise HTTPException(status_code=404, detail="Company not found")
-        return CompanyResponse(**dict(company))
+        return CompanyResponse(**parse_company(company))
+
 
 @router.get("/{company_id}/financials", response_model=Dict[str, Any])
 async def get_company_financials(
@@ -86,6 +106,7 @@ async def get_company_financials(
         
         return {"items": financials, "company_id": company_id}
 
+
 @router.get("/{company_id}/ratios", response_model=Dict[str, Any])
 async def get_company_ratios(
     company_id: str,
@@ -111,6 +132,7 @@ async def get_company_ratios(
         
         return {"ratios": ratios}
 
+
 @router.get("/{company_id}/peers", response_model=Dict[str, Any])
 async def get_company_peers(
     company_id: str,
@@ -135,5 +157,5 @@ async def get_company_peers(
                 (company["sector"], company_id, limit)
             )
         
-        peers = [CompanyResponse(**dict(row)) for row in cursor.fetchall()]
+        peers = [CompanyResponse(**parse_company(row)) for row in cursor.fetchall()]
         return {"peers": peers}

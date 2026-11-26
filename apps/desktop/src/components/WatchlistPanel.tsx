@@ -1,14 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-
-interface Quote {
-  symbol: string;
-  name: string;
-  last: number;
-  change: number;
-  changePercent: number;
-  volume: number;
-  timestamp: string;
-}
+import { api } from '../services/api';
 
 interface WatchlistItem {
   symbol: string;
@@ -28,24 +19,10 @@ export function WatchlistPanel() {
 
   const fetchQuotes = useCallback(async (symbols: string[]) => {
     try {
-      const response = await fetch(`/api/v1/market-data/quotes?symbols=${symbols.join(',')}`);
-      if (!response.ok) throw new Error('Failed to fetch quotes');
-      const data = await response.json();
-      // Backend returns array of quotes
-      const quotesMap: Record<string, Quote> = {};
-      data.forEach((quote: any) => {
-        const sym = quote.instrument_id?.composite_ticker || quote.symbol;
-        quotesMap[sym] = {
-          symbol: sym,
-          name: quote.instrument_id?.composite_ticker || sym,
-          last: quote.last?.value || 0,
-          change: 0, // Would need prev close
-          changePercent: 0,
-          volume: quote.volume || 0,
-          timestamp: quote.timestamp || new Date().toISOString(),
-        };
-      });
-      return quotesMap;
+      const response = await api.getQuotes(symbols);
+      // Backend returns { quotes: { SYMBOL: { symbol, bid, ask, last, volume, timestamp, source, currency } } }
+      const quotes = response.quotes || {};
+      return quotes;
     } catch (err) {
       console.error('Failed to fetch quotes:', err);
       return {};
@@ -59,16 +36,16 @@ export function WatchlistPanel() {
       // Use simple symbols without .US suffix
       const defaultSymbols = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA', 'JPM'];
       const quotes = await fetchQuotes(defaultSymbols);
-      
+
       const newItems: WatchlistItem[] = defaultSymbols.map(symbol => {
         const quote = quotes[symbol];
         if (quote) {
           return {
             symbol: quote.symbol,
-            name: quote.name || symbol,
+            name: quote.symbol, // Could be enhanced with instrument search
             price: quote.last || 0,
-            change: quote.change || 0,
-            changePercent: quote.changePercent || 0,
+            change: 0, // Would need prev close
+            changePercent: 0,
             volume: quote.volume || 0,
             lastUpdate: quote.timestamp || new Date().toISOString(),
           };
@@ -83,7 +60,7 @@ export function WatchlistPanel() {
           lastUpdate: new Date().toISOString(),
         };
       });
-      
+
       setItems(newItems);
     } catch (err) {
       setError('Failed to load watchlist');
@@ -98,7 +75,7 @@ export function WatchlistPanel() {
     // Remove .US suffix if present
     const cleanSymbol = symbol.replace('.US', '');
     if (items.some(item => item.symbol === cleanSymbol)) return;
-    
+
     setNewSymbol('');
     await loadWatchlist();
   }, [newSymbol, items, loadWatchlist]);
@@ -145,7 +122,7 @@ export function WatchlistPanel() {
             value={newSymbol}
             onChange={(e) => setNewSymbol(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addSymbol()}
-            placeholder="Add symbol (e.g., AAPL.US)"
+            placeholder="Add symbol (e.g., AAPL)"
             className="px-2 py-1 bg-base-800 border border-base-700 rounded text-sm text-base-100 placeholder-base-500 w-40"
             autoComplete="off"
           />
@@ -161,7 +138,8 @@ export function WatchlistPanel() {
       
       {loading && items.length === 0 ? (
         <div className="flex items-center justify-center h-[calc(100%-3rem)] text-base-500">
-          Loading watchlist...
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent mx-auto mb-2"></div>
+          <p className="text-sm">Loading watchlist...</p>
         </div>
       ) : (
         <div className="space-y-1 overflow-y-auto h-[calc(100%-3rem)]">

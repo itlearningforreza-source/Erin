@@ -465,6 +465,64 @@ class DuckDBStorage:
         """
         return self._get_connection().execute(query, (figi, start_date, end_date)).df()
     
+    # Quote and Bar storage methods for ingestion pipeline
+    async def store_quote(self, quote: Dict) -> None:
+        """Store a real-time quote in normalized_quotes table."""
+        conn = self._get_connection()
+        
+        # Extract quote data
+        figi = quote.get('instrument_id', {}).get('figi') or quote.get('figi')
+        if not figi:
+            return
+        
+        bid = quote.get('bid', {}).get('value') if quote.get('bid') else None
+        ask = quote.get('ask', {}).get('value') if quote.get('ask') else None
+        last = quote.get('last', {}).get('value') if quote.get('last') else None
+        bid_size = quote.get('bid_size')
+        ask_size = quote.get('ask_size')
+        volume = quote.get('volume')
+        timestamp = quote.get('timestamp')
+        currency = quote.get('currency', 'USD')
+        source = quote.get('source', 'unknown')
+        
+        if timestamp and isinstance(timestamp, str):
+            timestamp = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        elif not timestamp:
+            timestamp = datetime.utcnow()
+        
+        # Simple quality score based on data completeness
+        quality_score = 1.0
+        if bid is None or ask is None or last is None:
+            quality_score = 0.5
+        
+        conn.execute("""
+            INSERT INTO normalized_quotes (figi, bid, ask, last, bid_size, ask_size, volume,
+                                           timestamp, currency, source, quality_score, ingestion_timestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (figi, bid, ask, last, bid_size, ask_size, volume,
+             timestamp, currency, source, quality_score, datetime.utcnow()))
+    
+    async def store_bar(self, bar: Dict) -> None:
+        """Store a historical bar in adjusted_quotes table."""
+        conn = self._get_connection()
+        
+        figi = bar.get('instrument_id', {}).get('figi') or bar.get('figi')
+        if not figi:
+            return
+        
+        timestamp = bar.get('timestamp')
+        if isinstance(timestamp, (int, float)):
+            timestamp = datetime.fromtimestamp(timestamp)
+        elif isinstance(timestamp, str):
+            timestamp = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        
+        conn.execute("""
+            INSERT INTO adjusted_quotes (figi, adj_open, adj_high, adj_low, adj_close, adj_volume,
+                                         timestamp, adjustment_factor, adjustment_type, corporate_action_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (figi, bar.get('open'), bar.get('high'), bar.get('low'), bar.get('close'),
+             bar.get('volume'), timestamp, 1.0, 'none', None))
+    
     def close(self):
         """Close the database connection."""
         if self._conn:

@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from datetime import datetime, date, timedelta
 from decimal import Decimal
 from typing import Optional, List, Dict, Any, Callable, AsyncIterator
@@ -19,6 +19,20 @@ if TYPE_CHECKING:
     )
 
 logger = logging.getLogger(__name__)
+
+
+def _to_dict(obj) -> Dict[str, Any]:
+    """Convert dataclass or object to dict."""
+    if hasattr(obj, '__dataclass_fields__'):
+        return asdict(obj)
+    elif isinstance(obj, dict):
+        return obj
+    else:
+        # Try to convert using vars or __dict__
+        try:
+            return vars(obj)
+        except TypeError:
+            return {}
 
 
 class JobStatus(str, Enum):
@@ -261,7 +275,9 @@ class IngestionPipeline:
         
         # Store quotes in storage
         for symbol, quote in quotes.items():
-            await self.storage.store_quote(quote)
+            # Convert dataclass to dict for storage
+            quote_dict = _to_dict(quote)
+            await self.storage.store_quote(quote_dict)
             job.records_processed += 1
         
         job.records_processed = len(quotes)
@@ -280,7 +296,9 @@ class IngestionPipeline:
                 
                 # Store in DuckDB/Parquet
                 for bar in bars:
-                    await self.storage.store_bar(bar)
+                    # Convert dataclass to dict for storage
+                    bar_dict = _to_dict(bar)
+                    await self.storage.store_bar(bar_dict)
                     job.records_processed += 1
                     
             except Exception as e:

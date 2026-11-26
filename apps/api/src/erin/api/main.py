@@ -6,7 +6,7 @@ import uvicorn
 
 from erin.api.core.config import settings
 from erin.api.core.database import init_db
-from erin.api.routers import auth, market_data, instruments, watchlists, companies, valuation, portfolios, risk, fixed_income, derivatives, workspace, ai, admin
+from erin.api.routers import auth, market_data, instruments, watchlists, companies, valuation, portfolios, risk, fixed_income, derivatives, workspace, ai, admin, data_health
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -49,6 +49,7 @@ app.include_router(derivatives.router, prefix="/api/v1/derivatives", tags=["deri
 app.include_router(workspace.router, prefix="/api/v1/workspace", tags=["workspace"])
 app.include_router(ai.router, prefix="/api/v1/ai", tags=["ai"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
+app.include_router(data_health.router, prefix="/api/v1/admin/health/data", tags=["data-health"])
 
 @app.get("/health")
 async def health_check():

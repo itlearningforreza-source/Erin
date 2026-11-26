@@ -13,6 +13,40 @@ from fastapi import WebSocket
 
 router = APIRouter(prefix="", tags=["market-data"])
 
+
+async def get_real_time_quotes(symbols: List[str]) -> dict:
+    """Get real-time quotes using yfinance provider."""
+    try:
+        import yfinance as yf
+        quotes = {}
+        for symbol in symbols:
+            try:
+                # Convert composite ticker to yfinance format (remove .US)
+                yf_symbol = symbol.replace('.US', '')
+                ticker = yf.Ticker(yf_symbol)
+                info = ticker.info
+                
+                if info and 'currentPrice' in info:
+                    quotes[symbol] = {
+                        "symbol": symbol,
+                        "bid": info.get('bid', info.get('currentPrice', 0)),
+                        "ask": info.get('ask', info.get('currentPrice', 0)),
+                        "last": info.get('currentPrice', info.get('regularMarketPrice', 0)),
+                        "bid_size": info.get('bidSize', 0),
+                        "ask_size": info.get('askSize', 0),
+                        "volume": info.get('volume', info.get('regularMarketVolume', 0)),
+                        "timestamp": datetime.utcnow().isoformat(),
+                        "source": "yfinance",
+                        "currency": "USD"
+                    }
+            except Exception as e:
+                # Log error but continue with other symbols
+                pass
+        return quotes
+    except Exception:
+        return {}
+
+
 @router.get("", response_model=dict)
 async def get_quotes(
     symbols: str = Query(..., description="Comma-separated symbols"),
@@ -32,25 +66,27 @@ async def get_quotes(
         )
         instruments = {row["composite_ticker"]: dict(row) for row in cursor.fetchall()}
     
-    # In a real implementation, this would query the real-time quote cache
-    # For now, return mock data structure
-    quotes = {}
+    # Get real-time quotes from provider
+    quotes = await get_real_time_quotes(symbol_list)
+    
+    # Fallback: if provider fails, use instrument currency
     for symbol in symbol_list:
-        if symbol in instruments:
+        if symbol not in quotes and symbol in instruments:
             quotes[symbol] = {
                 "symbol": symbol,
-                "bid": 150.01,
-                "ask": 150.02,
-                "last": 150.015,
-                "bid_size": 100,
-                "ask_size": 100,
-                "volume": 1000000,
+                "bid": None,
+                "ask": None,
+                "last": None,
+                "bid_size": 0,
+                "ask_size": 0,
+                "volume": 0,
                 "timestamp": datetime.utcnow().isoformat(),
-                "source": "openbb",
+                "source": "unavailable",
                 "currency": instruments[symbol]["currency"]
             }
     
     return {"quotes": quotes}
+
 
 @router.get("/{figi}/history")
 async def get_quote_history(
@@ -62,7 +98,7 @@ async def get_quote_history(
     db = Depends(get_duckdb_db)
 ):
     """Get historical price data for an instrument."""
-    # Query adjusted_quotes table
+    # First try DuckDB for adjusted quotes
     query = """
         SELECT timestamp, adj_open as open, adj_high as high, adj_low as low, adj_close as close, adj_volume as volume
         FROM adjusted_quotes
@@ -83,7 +119,34 @@ async def get_quote_history(
         for row in result
     ]
     
+    # If no data in DuckDB, try to fetch from yfinance
+    if not bars:
+        try:
+            import yfinance as yf
+            # Get composite ticker from figi
+            with sqlite_transaction() as conn:
+                cursor = conn.execute("SELECT composite_ticker FROM instruments WHERE figi = ?", (figi,))
+                row = cursor.fetchone()
+                if row:
+                    yf_symbol = row["composite_ticker"].replace('.US', '')
+                    ticker = yf.Ticker(yf_symbol)
+                    hist = ticker.history(start=start, end=end, interval='1d')
+                    
+                    bars = []
+                    for idx, row_data in hist.iterrows():
+                        bars.append({
+                            "time": int(idx.timestamp()),
+                            "open": float(row_data['Open']),
+                            "high": float(row_data['High']),
+                            "low": float(row_data['Low']),
+                            "close": float(row_data['Close']),
+                            "volume": int(row_data['Volume'])
+                        })
+        except Exception:
+            pass
+    
     return {"symbol": figi, "interval": interval, "bars": bars}
+
 
 @router.websocket("/ws/quotes")
 async def websocket_quotes(websocket: WebSocket):
@@ -101,4 +164,3 @@ async def websocket_quotes(websocket: WebSocket):
                 await websocket.send_json({"type": "unsubscribed", "symbols": symbols})
     except Exception:
         await websocket.close()
-
