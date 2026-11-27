@@ -11,7 +11,7 @@ import secrets
 from erin.api.routers.auth import get_current_user
 from typing import Optional
 
-router = APIRouter(prefix="/api/v1/workspace", tags=["workspace"])
+router = APIRouter(tags=["workspace"])
 
 @router.get("/notebooks", response_model=List[NotebookResponse])
 async def get_notebooks(current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):

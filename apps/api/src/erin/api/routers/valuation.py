@@ -11,7 +11,7 @@ from erin.api.models import (
 import secrets
 from erin.api.routers.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/valuation", tags=["valuation"])
+router = APIRouter(tags=["valuation"])
 
 class ValuationModelCreate(BaseModel):
     model_type: ValuationModelType

@@ -12,7 +12,7 @@ from erin.api.models import (
 import secrets
 from erin.api.routers.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/portfolios", tags=["portfolios"])
+router = APIRouter(tags=["portfolios"])
 
 @router.get("", response_model=List[PortfolioResponse])
 async def get_portfolios(current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):

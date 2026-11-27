@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 import aiosqlite
 import structlog
 from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic_core import Url
 from pydantic_settings import BaseSettings
 
 logger = structlog.get_logger(__name__)
@@ -99,7 +100,7 @@ class OperationalStatus(str, Enum):
 @dataclass
 class SourceConfiguration:
     """Configuration for accessing a source."""
-    base_url: str
+    base_url: str = ""
     endpoints: Dict[str, str] = field(default_factory=dict)  # endpoint_name -> path
     headers: Dict[str, str] = field(default_factory=dict)
     query_params: Dict[str, str] = field(default_factory=dict)
@@ -126,7 +127,7 @@ class Source(BaseModel):
     licensing: LicensingClassification = LicensingClassification.UNKNOWN
     
     # Configuration
-    config: SourceConfiguration = Field(default_factory=SourceConfiguration)
+    config: SourceConfiguration = Field(default_factory=lambda: SourceConfiguration(base_url=""))
     
     # Operational
     update_frequency: str = "daily"  # cron expression or human-readable
@@ -185,7 +186,10 @@ class Source(BaseModel):
     def validate_url(cls, v: Any) -> Optional[str]:
         if v is None:
             return None
-        if isinstance(v, HttpUrl):
+        # `HttpUrl` in pydantic v2 is `Annotated[Url, UrlConstraints(...)]` and
+        # cannot be used with isinstance(). Accept any value and store its
+        # canonical string form; pydantic validates the URL itself.
+        if isinstance(v, Url):
             return str(v)
         return str(v)
     
@@ -374,7 +378,7 @@ class SourceRegistry:
         )
     
     def _source_to_update_row(self, source: Source) -> tuple:
-        """Convert Source to UPDATE row tuple (35 fields: all except source_id, created_at, config_hash)."""
+        """Convert Source to UPDATE row tuple (36 fields: all except source_id, created_at)."""
         data = source.to_dict()
         return (
             data["name"], data["domain"], data["data_category"], data["access_method"], data["authentication"],
@@ -386,7 +390,8 @@ class SourceRegistry:
             data["success_rate"], data["avg_latency_ms"], data["consecutive_failures"],
             data["total_fetches"], data["successful_fetches"], data["discovered_at"],
             data["discovered_by"], data["discovery_method"], data["parent_source_id"],
-            int(data["verified"]), data["verified_at"], data["verified_by"], data["verification_notes"]
+            int(data["verified"]), data["verified_at"], data["verified_by"], data["verification_notes"],
+            source.compute_content_hash()
         )
     
     def _index_source(self, source: Source):
@@ -432,7 +437,7 @@ class SourceRegistry:
         
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute("""
-                INSERT INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sources (source_id, name, domain, data_category, access_method, authentication, licensing, config, update_frequency, reliability_score, operational_status, created_at, updated_at, last_verification, last_successful_fetch, last_failed_fetch, description, tags, country, language, owner, contact_email, documentation_url, terms_of_service_url, success_rate, avg_latency_ms, consecutive_failures, total_fetches, successful_fetches, discovered_at, discovered_by, discovery_method, parent_source_id, verified, verified_at, verified_by, verification_notes, config_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, self._source_to_row(source))
             await db.commit()
         

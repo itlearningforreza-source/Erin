@@ -143,6 +143,7 @@ class BaseAgent(ABC):
                 if not self._check_permissions(task):
                     task.status = AgentStatus.ERROR
                     task.error = f"Insufficient permissions for action: {task.action}"
+                    self._stats["tasks_failed"] += 1
                     await self._complete_task(task)
                     continue
                 
@@ -228,7 +229,9 @@ class BaseAgent(ABC):
             # Retry logic
             if task.retry_count < task.max_retries:
                 task.retry_count += 1
-                backoff = self.config.retry_policy.get("backoff_factor", 2.0) ** task.retry_count
+                base_delay = self.config.retry_policy.get("base_delay", 0.1)
+                factor = self.config.retry_policy.get("backoff_factor", 2.0)
+                backoff = base_delay * (factor ** (task.retry_count - 1))
                 logger.info("Retrying task", task_id=task.task_id, attempt=task.retry_count, backoff=backoff)
                 await asyncio.sleep(backoff)
                 await self.task_queue.put(task)

@@ -142,15 +142,12 @@ export function Panel({ panel, isActive }: PanelProps) {
 }
 
 import { WatchlistPanel } from './WatchlistPanel';
-import { ChartPanel } from './ChartPanel';
 import { ScreenerPanel } from './ScreenerPanel';
 
 function renderPanelContent(panel: PanelConfig) {
   switch (panel.type) {
     case 'watchlist':
       return <WatchlistPanel />;
-    case 'chart':
-      return <ChartPanel />;
     case 'screener':
       return <ScreenerPanel />;
     case 'news':
@@ -166,20 +163,14 @@ function renderPanelContent(panel: PanelConfig) {
 
 // Placeholder panel components (to be implemented)
 function NewsPanel() {
+  // No news source is connected in this build. We never show fabricated
+  // headlines or attribute invented stories to real publishers.
   return (
     <div className="h-full p-4">
       <h3 className="font-medium mb-4">News Feed</h3>
-      <div className="space-y-3 text-sm">
-        {[
-          { title: 'Fed holds rates steady', source: 'Reuters', time: '2h ago' },
-          { title: 'Apple reports record earnings', source: 'Bloomberg', time: '4h ago' },
-          { title: 'Oil prices surge on supply concerns', source: 'WSJ', time: '6h ago' },
-        ].map((news, i) => (
-          <div key={i} className="p-3 bg-base-800 rounded border-l-4 border-primary-500">
-            <p className="font-medium">{news.title}</p>
-            <p className="text-xs text-base-500">{news.source} • {news.time}</p>
-          </div>
-        ))}
+      <div className="text-sm text-base-500">
+        No news source connected. Connect a permitted news provider to see
+        articles. No data is shown rather than fabricated.
       </div>
     </div>
   );

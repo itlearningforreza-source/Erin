@@ -53,11 +53,11 @@ class OrchestratorConfig:
     })
 
 
-@dataclass
+@dataclass(kw_only=True)
 class SystemTask:
     """A system-level task that may involve multiple agents."""
-    task_id: str = field(default_factory=lambda: f"sys_{uuid.uuid4().hex[:12]}")
     name: str
+    task_id: str = field(default_factory=lambda: f"sys_{uuid.uuid4().hex[:12]}")
     description: str
     steps: List[Dict[str, Any]]  # Each step: {agent_type, action, payload, depends_on}
     status: str = "pending"
@@ -179,6 +179,11 @@ class AgentOrchestrator:
         monitoring_agent = MonitoringAgent(monitoring_config, self.task_queue, self.registry, self.integrity_engine)
         self.agents["monitoring"] = monitoring_agent
         self.agent_configs["monitoring"] = monitoring_config
+        
+        # Wire result callback so orchestrator sees task completion/failure
+        # (task counting + system-task dependency chaining + approvals).
+        for _agent in self.agents.values():
+            _agent.result_callback = self._handle_task_result
     
     async def start(self):
         """Start the orchestrator."""
@@ -214,25 +219,12 @@ class AgentOrchestrator:
             if sys_task.status != "running":
                 continue
             
-            # Check if all dependencies are met
-            all_met = True
-            for step in sys_task.steps:
-                dep_id = step.get("depends_on")
-                if dep_id and dep_id != completed_task.task_id:
-                    # Check if dependency completed
-                    dep_task = None
-                    for agent in self.agents.values():
-                        for t in agent.completed_tasks + agent.failed_tasks:
-                            if t.task_id == dep_id:
-                                dep_task = t
-                                break
-                    if not dep_task or dep_task.status != AgentStatus.COMPLETED:
-                        all_met = False
-                        break
-            
-            if all_met and sys_task.status == "running":
-                # Execute next step
-                await self._execute_next_system_step(sys_task)
+            # `_execute_next_system_step` performs full dependency checking,
+            # including resolving `{{step_name.task_id}}` template variables
+            # and verifying the referenced task completed. The raw `depends_on`
+            # value is a template and cannot be compared to `task_id` here, so
+            # delegate rather than gating on `all_met`.
+            await self._execute_next_system_step(sys_task)
     
     async def submit_task(self, agent_type: str, action: str, payload: Dict[str, Any], priority: TaskPriority = TaskPriority.NORMAL, requires_approval: bool = False) -> AgentTask:
         """Submit a task to a specific agent."""
@@ -277,18 +269,29 @@ class AgentOrchestrator:
         return sys_task
     
     async def _execute_next_system_step(self, sys_task: SystemTask):
-        """Execute the next step in a system task."""
+        """Execute the next step(s) in a system task whose dependencies are met."""
+        # Build a mapping of step names to their task_ids for template resolution
+        step_task_ids = {}
+        for step in sys_task.steps:
+            if step.get("executed") and step.get("task_id"):
+                step_task_ids[step.get("name")] = step["task_id"]
+        
         for step in sys_task.steps:
             if step.get("executed"):
                 continue
             
             depends_on = step.get("depends_on")
             if depends_on:
+                # Resolve template variables like {{step_name.task_id}}
+                resolved_depends_on = depends_on
+                for step_name, task_id in step_task_ids.items():
+                    resolved_depends_on = resolved_depends_on.replace(f"{{{{{step_name}.task_id}}}}", task_id)
+                
                 # Check if dependency completed
                 dep_completed = False
                 for agent in self.agents.values():
                     for t in agent.completed_tasks:
-                        if t.task_id == depends_on and t.status == AgentStatus.COMPLETED:
+                        if t.task_id == resolved_depends_on and t.status == AgentStatus.COMPLETED:
                             dep_completed = True
                             break
                 if not dep_completed:
@@ -304,7 +307,7 @@ class AgentOrchestrator:
             step["task_id"] = task.task_id
             step["executed"] = True
             sys_task.results[step.get("name", action)] = {"task_id": task.task_id, "status": "submitted"}
-            break  # Execute one step at a time
+            # Continue to check if more steps can be executed (removed break)
     
     async def approve_task(self, task_id: str, approved_by: str, approved: bool = True) -> bool:
         """Approve or reject a pending task."""

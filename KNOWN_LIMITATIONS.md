@@ -143,3 +143,22 @@ This document records known limitations, constraints, and unresolved problems in
 This document is reviewed at every phase gate. New limitations are added as discovered. Resolved limitations are moved to `CHANGELOG.md` with resolution version.
 
 **Next Review:** Phase 2 Gate
+---
+
+## ERIN 3.0 honest addendum (this audit; 2026-11-27) — NOT institutional/production; NOT regulatory compliant; NOT Bloomberg-equivalent
+
+- **Tests were broken; now `pytest tests` = 36 passed** (only `data-core`+`ai-intelligence` unit tests; **no property/integration/contract/e2e/golden/security/perf; no QuantLib; no apps/api e2e; no frontend tests (`vitest` exit1); no Rust tests; CI broken**).
+- **No `Dockerfile`; no verified deployment; no CI green; no migrations; no backup-restore verified.**
+- **`erin.market_intel.api` = hardcoded MOCK duplicate app;** not served but shipped. `orders` honest-fixed. `market_intel.api` still fabricated `MOCK/AAPL/...` (not served; **documented; recommend removal**). 
+- **`apps/api` served** has `501/PENDING/no-op`, `PENDING`, `unavailable`, `currency=USD`, no auth on many routes, **MFA not verified, no lockout, refresh-as-access, `is_active`, no revocation, substring RBAC, IDOR `remove_position`, no rate-limit, no SSRF, `_execute_python` shipped (`/ai` no-op), `market_intel.ai.tools` `_execute_python`/`_query_database`/`_http_request`+synthetic not safe.** `SECRET_KEY` **hardened**. 
+- **No real data provider; `yfinance` unofficial scraping; `IDX/BI/BPS/OJK` `OPEN_DATA realtime` unverified; `api.idx.co.id` likely unauthorized; no licensed feed; `FRED` stubs + `FRED` sample events; no commercial/redistribution/caching; no per-record license; no `MOCK` served but `unavailable`/`FIGI_`.**
+- **No AS-OF/bitemporal; no restatement applied; no corporate-action engine; `adjusted` ignored; no provenance completeness; `FinancialStatementsService` not persisted.**
+- **Financial engines not independently validated; bugs:** `YieldCurveBuilder` dummy; `DCF max(0)`+terminal+`net_debt+cash`; `DCF_FCFE`/RI missing; `clean`; `d1`; `implied_vol→0`; portfolio `cash+=net_amount` on BUY; no FX; shorts; `IDOR`; backtest `BUY@high/SELL@low`+`min_commission`+`allow_short`+double-slippage; no golden. 
+- **No unit scale (`IDR`/thousands/millions); `Decimal`+`float`; no currency on `Bar`.** 
+- **Indonesia-first NOT implemented** (no real BEI/IDX/OJK/BI/BPS; no IDR; no market rules; no corporate actions; no sector intel; no IDR provenance). 
+- **Frontend not every action works;** placeholders `Notebook/Settings`; unwired; `ChartPanel` removed; fabricated `NewsPanel` removed; no tests; alias. 
+- **`erin` namespace not fully installed;** `pytest` conftest; `class Config`; pydantic-v1-on-v2; packaging gap. 
+- **`market_intel.security`/`governance`/`performance`/`deployment` not wired/verified;** no encryption/TLS/mTLS; no RBAC hardening; no SBOM; no audit immutability. 
+- **No regulatory compliance; no independent security/model review; no production readiness; no Bloomberg equivalence.** 
+- **`ai_intelligence`:** async teardown `RuntimeError no running event loop`/`Event loop is closed` noise; **not connected to real sources.** 
+- `.env` **not tracked**; **no secrets in git;** but insecure `SECRET_KEY` was hardcoded (**fixed**); **rotate provider keys**; `.env.example` untracked→tracked; `.gitignore` untracked. 

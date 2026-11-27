@@ -1,6 +1,18 @@
 from pydantic_settings import BaseSettings
+from pydantic import model_validator
 from typing import List
 import os
+import secrets
+
+# Historical insecure default that must never be used again (was previously
+# hardcoded and shipped in .env.example / source). Any occurrence is rejected.
+_FORBIDDEN_SECRET_KEYS = {
+    "your-super-secret-key-change-in-production-min-32-chars",
+    "changeme",
+    "change-me",
+    "secret",
+    "secret-key",
+}
 
 class Settings(BaseSettings):
     # App
@@ -16,7 +28,10 @@ class Settings(BaseSettings):
     APP_WORKERS: int = 2
     
     # Security
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-super-secret-key-change-in-production-min-32-chars")
+    # No insecure hardcoded default. Provide via SECRET_KEY env or `.env`.
+    # If unset in non-production, an ephemeral random key is generated at
+    # startup (tokens are invalidated on restart). Production fails fast.
+    SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
@@ -107,5 +122,28 @@ class Settings(BaseSettings):
         env_file = ".env"
         case_sensitive = True
         extra = "allow"
+
+    @model_validator(mode="after")
+    def _validate_secret_key(self) -> "Settings":
+        key = (self.SECRET_KEY or "").strip()
+        is_production = self.APP_ENV.lower() in {"production", "prod"} or not self.DEBUG
+        if not key:
+            if is_production:
+                raise ValueError(
+                    "SECRET_KEY is required in production. Provide a strong "
+                    "random value (>=32 chars) via SECRET_KEY env or `.env`."
+                )
+            # Non-production: generate an ephemeral random key. Never fall back
+            # to a known constant. Invalidates tokens on restart.
+            self.SECRET_KEY = secrets.token_urlsafe(48)
+            return self
+        if key in _FORBIDDEN_SECRET_KEYS:
+            raise ValueError(
+                "SECRET_KEY is set to a known insecure default. Generate a "
+                "strong random value (>=32 chars)."
+            )
+        if is_production and len(key) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters in production.")
+        return self
 
 settings = Settings()

@@ -13,7 +13,7 @@ import json
 import secrets
 from erin.api.routers.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
+router = APIRouter(tags=["ai"])
 
 @router.post("/rag/query", response_model=RAGQueryResponse)
 async def query_rag(query: RAGQuery, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):

@@ -628,15 +628,29 @@ class FinancialStatementParser:
         self.statement_keywords = {
             FinancialStatementType.BALANCE_SHEET: [
                 'balance sheet', 'statement of financial position',
-                'neraca', 'posisi keuangan'
+                'neraca', 'posisi keuangan',
+                'total assets', 'total aset', 'jumlah aset',
+                'total liabilities', 'total liabilitas', 'jumlah kewajiban',
+                'total equity', 'total ekuitas', 'jumlah ekuitas',
+                'accounts receivable', 'piutang usaha',
+                'accounts payable', 'hutang usaha',
+                'inventory', 'persediaan',
+                'cash', 'kas',
             ],
             FinancialStatementType.INCOME_STATEMENT: [
                 'income statement', 'statement of comprehensive income',
-                'profit and loss', 'laba rugi', 'penghasilan komprehensif'
+                'profit and loss', 'laba rugi', 'penghasilan komprehensif',
+                'revenue', 'pendapatan', 'penjualan',
+                'net income', 'laba bersih', 'profit after tax',
+                'gross profit', 'laba kotor',
+                'operating income', 'laba operasi',
+                'operating expenses', 'beban operasi',
+                'cost of goods sold', 'harga pokok',
             ],
             FinancialStatementType.CASH_FLOW: [
                 'cash flow', 'statement of cash flows',
-                'arus kas', 'laporan arus kas'
+                'arus kas', 'laporan arus kas',
+                'operating cash flow', 'investing cash flow', 'financing cash flow',
             ],
             FinancialStatementType.STATEMENT_OF_CHANGES_EQUITY: [
                 'changes in equity', 'statement of changes in equity',
@@ -654,7 +668,7 @@ class FinancialStatementParser:
             'total_assets': [r'total assets', r'total aset', r'jumlah aset'],
             'total_liabilities': [r'total liabilities', r'total liabilitas', r'jumlah kewajiban'],
             'total_equity': [r'total equity', r'total ekuitas', r'jumlah ekuitas', r'shareholders equity'],
-            'cash': [r'cash and cash equivalent', r'kas dan setara kas', r'cash and bank'],
+            'cash': [r'cash and cash equivalent', r'cash and cash equivalents', r'kas dan setara kas', r'cash and bank'],
             'accounts_receivable': [r'accounts receivable', r'piutang usaha', r'trade receivables'],
             'inventory': [r'inventory', r'persediaan', r'stock'],
             'property_plant_equipment': [r'property, plant and equipment', r'aset tetap', r'ppe'],
@@ -742,7 +756,7 @@ class FinancialStatementParser:
         return None
 
     def _parse_numeric_value(self, value_str: str) -> Optional[float]:
-        """Parse numeric value from string, handling various formats."""
+        """Parse numeric value from string, handling various formats including Indonesian (dots as thousand separators)."""
         if not value_str:
             return None
 
@@ -751,21 +765,38 @@ class FinancialStatementParser:
         if cleaned.startswith('(') and cleaned.endswith(')'):
             cleaned = '-' + cleaned[1:-1]
 
-        cleaned = re.sub(r'[Rp$\u20ac\u00a3\u00a5\s,]', '', cleaned)
+        # Remove currency symbols and spaces
+        cleaned = re.sub(r'[Rp$\u20ac\u00a3\u00a5\s]', '', cleaned)
 
+        # Handle Indonesian format: dots as thousand separators, comma as decimal
+        # e.g., "1.000.000" -> 1000000, "1.000,50" -> 1000.50
+        # US format: commas as thousand separators, dot as decimal
+        # e.g., "1,000,000" -> 1000000, "1,000.50" -> 1000.50
+        
         if ',' in cleaned and '.' in cleaned:
             last_comma = cleaned.rfind(',')
             last_dot = cleaned.rfind('.')
             if last_comma > last_dot:
+                # Indonesian/European format: comma is decimal, dot is thousands
                 cleaned = cleaned.replace('.', '').replace(',', '.')
             else:
+                # US format: dot is decimal, comma is thousands
                 cleaned = cleaned.replace(',', '')
         elif ',' in cleaned:
             parts = cleaned.split(',')
             if len(parts[-1]) <= 2 and len(parts) > 1:
+                # Likely European format with comma as decimal
                 cleaned = cleaned.replace(',', '.')
             else:
+                # Likely US format with comma as thousands
                 cleaned = cleaned.replace(',', '')
+        elif '.' in cleaned:
+            # Only dots present - could be Indonesian thousands or US decimal
+            parts = cleaned.split('.')
+            if len(parts) > 1 and all(len(p) == 3 for p in parts[1:]):
+                # All parts after first have 3 digits -> Indonesian thousands
+                cleaned = cleaned.replace('.', '')
+            # Otherwise assume US decimal format, keep as is
 
         try:
             return float(cleaned)
@@ -779,6 +810,9 @@ class FinancialStatementParser:
         for concept, patterns in self.line_item_patterns.items():
             for pattern in patterns:
                 if re.search(pattern, label_lower):
+                    # Canonical concept name for cash (e.g. 'Cash and Cash Equivalents').
+                    if concept == 'cash':
+                        return 'Cash and Cash Equivalents'
                     return concept.replace('_', ' ').title()
 
         return None
@@ -789,9 +823,9 @@ class FinancialStatementParser:
 
         if any(kw in text for kw in ['million', 'juta', 'jt']):
             return 'IDR Million'
-        elif any(kw in text for kw in ['billion', 'miliar', 'm']):
+        elif any(kw in text for kw in ['billion', 'miliar']):
             return 'IDR Billion'
-        elif any(kw in text for kw in ['trillion', 'triliun', 't']):
+        elif any(kw in text for kw in ['trillion', 'triliun']):
             return 'IDR Trillion'
         elif any(kw in text for kw in ['percent', '%', 'persen']):
             return 'Percentage'

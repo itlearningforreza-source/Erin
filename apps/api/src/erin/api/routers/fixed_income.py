@@ -7,7 +7,7 @@ from decimal import Decimal
 from erin.api.core.database import get_sqlite_db, sqlite_transaction, get_duckdb_db
 from erin.api.models import BondBase, BondAnalytics
 
-router = APIRouter(prefix="/api/v1/fixed-income", tags=["fixed-income"])
+router = APIRouter(tags=["fixed-income"])
 
 @router.get("/bonds", response_model=Dict[str, Any])
 async def get_bonds(

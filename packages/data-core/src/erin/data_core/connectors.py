@@ -145,7 +145,8 @@ class BaseConnector(ABC):
         
         try:
             # Validate source is ready
-            if self.source.operational_status not in ["active", "degraded"]:
+            from erin.data_core.source_registry import OperationalStatus
+            if self.source.operational_status not in [OperationalStatus.ACTIVE, OperationalStatus.DEGRADED]:
                 return FetchResult(
                     success=False,
                     error=f"Source not operational: {self.source.operational_status}",
@@ -654,23 +655,26 @@ class DocumentConnector(BaseConnector):
             raise Exception("openpyxl not installed")
         
         wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
-        records = []
-        
-        for sheet_name in wb.sheetnames:
-            ws = wb[sheet_name]
-            headers = None
-            for row_idx, row in enumerate(ws.iter_rows(values_only=True)):
-                if row_idx == 0:
-                    headers = [str(c) if c is not None else f"col_{i}" for i, c in enumerate(row)]
-                    continue
-                
-                if headers and any(c is not None for c in row):
-                    record = dict(zip(headers, row))
-                    record['_sheet'] = sheet_name
-                    record['_source_format'] = 'excel'
-                    records.append(record)
-        
-        return records
+        try:
+            records = []
+            
+            for sheet_name in wb.sheetnames:
+                ws = wb[sheet_name]
+                headers = None
+                for row_idx, row in enumerate(ws.iter_rows(values_only=True)):
+                    if row_idx == 0:
+                        headers = [str(c) if c is not None else f"col_{i}" for i, c in enumerate(row)]
+                        continue
+                    
+                    if headers and any(c is not None for c in row):
+                        record = dict(zip(headers, row))
+                        record['_sheet'] = sheet_name
+                        record['_source_format'] = 'excel'
+                        records.append(record)
+            
+            return records
+        finally:
+            wb.close()
     
     def _parse_json(self, content: bytes) -> List[Dict[str, Any]]:
         """Parse JSON content."""
@@ -988,8 +992,8 @@ class RegulatoryConnector(BaseConnector):
     
     async def _fetch_kemenkeu(self, config: SourceConfiguration) -> FetchResult:
         """Fetch from Ministry of Finance."""
-        # Similar to OJK - mostly HTML/PDF
-        return await self._fetch_ojk(config)  # Reuse generic scraping
+        # Similar to OJK - mostly HTML/PDF, use generic scraping
+        return await self._fetch_generic(config)
     
     async def _fetch_generic(self, config: SourceConfiguration) -> FetchResult:
         """Generic public website scraping."""

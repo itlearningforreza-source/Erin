@@ -4,12 +4,14 @@ Validates data quality and integrity.
 """
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
 from erin.data_core import DataIntegrityEngine, SourceRegistry
 
 
+@dataclass
 class VerificationAgentConfig(AgentConfig):
     """Configuration for Verification Agent."""
     agent_type: str = "verification"

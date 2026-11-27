@@ -4,12 +4,14 @@ Processes documents and extracts financial facts.
 """
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
 from erin.data_core import DocumentPipeline, SourceRegistry
 
 
+@dataclass
 class ExtractionAgentConfig(AgentConfig):
     """Configuration for Extraction Agent."""
     agent_type: str = "extraction"

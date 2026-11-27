@@ -12,7 +12,7 @@ import secrets
 from erin.api.routers.auth import get_current_user
 from fastapi import Body
 
-router = APIRouter(prefix="/api/v1/risk", tags=["risk"])
+router = APIRouter(tags=["risk"])
 
 @router.get("/var/models", response_model=List[VaRModelResponse])
 async def get_var_models(db = Depends(get_sqlite_db)):

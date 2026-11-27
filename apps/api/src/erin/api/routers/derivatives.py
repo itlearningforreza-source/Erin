@@ -7,7 +7,7 @@ from decimal import Decimal
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import OptionBase, OptionPrice, OptionGreeks
 
-router = APIRouter(prefix="/api/v1/derivatives", tags=["derivatives"])
+router = APIRouter(tags=["derivatives"])
 
 @router.get("/options", response_model=Dict[str, Any])
 async def get_options(

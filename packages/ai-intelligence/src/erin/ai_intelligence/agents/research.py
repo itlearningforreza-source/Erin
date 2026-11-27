@@ -13,6 +13,7 @@ from erin.ai_intelligence import KnowledgeBase
 from erin.data_core import SourceRegistry
 
 
+@dataclass
 class ResearchAgentConfig(AgentConfig):
     """Configuration for Research Agent."""
     agent_type: str = "research"

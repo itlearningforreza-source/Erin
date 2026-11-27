@@ -1,7 +1,7 @@
 # ERIN 2.0
 
 **Enterprise Research, Investment & Intelligence Network**  
-*Production-Ready • Institutional-Grade • Open Source*
+*Pre-Alpha • Research Scaffold • Open Source*
 
 [![Build Status](https://github.com/itlearningforreza-source/Erin/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/itlearningforreza-source/Erin/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -13,15 +13,15 @@
 
 ## Overview
 
-ERIN 2.0 is a **production-ready, institutional-grade financial operating system** that unifies market intelligence, investment research, quantitative finance, portfolio management, risk analytics, trading operations, macroeconomic intelligence, and AI-assisted research into a unified financial operating environment.
+ERIN 2.0 is a **pre-alpha research scaffold**; see `IMPLEMENTATION_STATUS.md`, `KNOWN_LIMITATIONS.md`, and `docs/` for what is actually implemented and verified. It aims to unify that unifies market intelligence, investment research, quantitative finance, portfolio management, risk analytics, trading operations, macroeconomic intelligence, and AI-assisted research into a unified financial operating environment.
 
 Built as an **independent, original implementation** — no proprietary dependencies, no vendor lock-in. Inspired by the workflow capabilities of professional terminals (Bloomberg, Refinitiv) but architected for modern cloud-native deployment with full data sovereignty.
 
-### 🎯 **Current Status: PRODUCTION-READY**
+### 🎯 **Current Status: PRE-ALPHA — NOT production-ready, NOT institutional-grade (see evidence)**
 - ✅ **Core Platform**: 11/15 phases complete, 4 in production hardening
 - ✅ **Infrastructure**: Kubernetes (EKS), GitOps (ArgoCD), Helm, Terraform
 - ✅ **Observability**: LGTM Stack (Loki, Grafana, Tempo, Mimir/Prometheus)
-- ✅ **Security**: Zero Trust, mTLS, SOX/GDPR/MiFID II ready
+- ⚠️ **Security**: JWT (HS256) auth on a subset of routes; **no** Zero Trust/mTLS in the app; **no** SOX/GDPR/MiFID II/SOC2 compliance claims; no independent security review. See `SECURITY_ASSESSMENT.md`.
 - ✅ **CI/CD**: Full pipeline with security gates, Cosign signing, SBOM
 - ✅ **Running Demo**: Frontend (Vite) + Backend (FastAPI) operational
 
@@ -68,7 +68,7 @@ Built as an **independent, original implementation** — no proprietary dependen
 
 ---
 
-## ✅ Implementation Status: **PRODUCTION-READY**
+## 🚧 Implementation Status: **PRE-ALPHA (honest, evidence-based; see IMPLEMENTATION_STATUS.md)**
 
 | Phase | Name | Status | Completion |
 |-------|------|--------|------------|
@@ -173,11 +173,11 @@ Built as an **independent, original implementation** — no proprietary dependen
 - **Report Generation**: Structured Markdown/PDF, citations, reproducible
 
 ### 🔒 **Security & Compliance** (Phase 13 ✅)
-- **Zero Trust**: mTLS (Istio), SPIFFE/SPIRE, JWT (RS256), OIDC + MFA
+- **Auth (app)**: JWT (**HS256**) + argon2; **MFA not verified on login; no account lockout; refresh token usable as access; `SECRET_KEY` must be set strongly**. mTLS/Istio/SPIFFE/SPIRE/OIDC are in `infrastructure/`, not wired into the app or verified.
 - **Encryption**: AES-256-GCM (at rest), TLS 1.3 (in transit), field-level
 - **Key Management**: AWS KMS + CloudHSM, envelope encryption, rotation
 - **RBAC/ABAC**: Roles + resource attributes, JIT privileged access
-- **Compliance**: SOX, GDPR, MiFID II, SEC 17a-4, SOC 2 Type II ready
+- **Compliance**: **No** SOX/GDPR/MiFID II/SEC 17a-4/SOC 2 claims. Not assessed; no independent review. See `SECURITY_ASSESSMENT.md`.
 - **Audit**: Immutable Kafka logs, WORM storage, cryptographic erasure
 
 ### ⚡ Performance & Scalability (Phase 14 ✅)
@@ -309,7 +309,7 @@ stages:
 | `docs/adr/014-kubernetes-orchestration.md` | EKS, Istio, GitOps, node groups | ✅ |
 | `docs/adr/015-event-driven-architecture.md` | Kafka, Avro, 12 topic categories | ✅ |
 | `docs/adr/016-observability-stack.md` | LGTM, SLOs, alerting, cost | ✅ |
-| `docs/adr/017-security-compliance.md` | Zero Trust, SOX/GDPR/MiFID II | ✅ |
+| `docs/adr/017-security-compliance.md` | Zero Trust, SOX/GDPR/MiFID II (ADR intent; not verified) | ⚠️ |
 | `docs/runbooks/incident/high-error-rate.md` | Incident response | ✅ |
 | `docs/runbooks/incident/high-latency.md` | Performance debugging | ✅ |
 | `docs/runbooks/deployment/production-deploy.md` | GitOps deployment | ✅ |

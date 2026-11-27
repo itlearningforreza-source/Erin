@@ -4,12 +4,14 @@ Autonomously discovers new financial data sources.
 """
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
 from erin.data_core import DiscoveryEngine, SourceRegistry, run_discovery, DataCategory
 
 
+@dataclass
 class DiscoveryAgentConfig(AgentConfig):
     """Configuration for Discovery Agent."""
     agent_type: str = "discovery"

@@ -10,7 +10,7 @@ import json
 import secrets
 from erin.api.routers.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
+router = APIRouter(tags=["admin"])
 
 @router.get("/users", response_model=List[Dict[str, Any]])
 async def get_users(

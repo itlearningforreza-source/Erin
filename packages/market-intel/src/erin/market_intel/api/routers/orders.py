@@ -1,16 +1,39 @@
-"""Orders Router."""
+"""Orders Router.
 
-from fastapi import APIRouter, HTTPException, Query, Body
+IMPORTANT — HONESTY / SAFETY CONTRACT
+=====================================
+This router is part of `erin.market_intel.api`, which is a NON-PRODUCTION
+scaffold and is NOT the served ERIN API (`erin.api.main:app`).
+
+Order management is NOT implemented and is NOT connected to any broker, OMS,
+paper-trading engine, or real-time feed. Per ERIN policy:
+
+- Live order placement is DISABLED unless explicitly configured and approved.
+- An AI agent must NEVER autonomously place real trades.
+- No fabricated orders, fills, cancellations, or prices are returned.
+
+Previously this router returned hardcoded fabricated data (e.g. a pretend
+AAPL order `ord_1`, `status="FILLED"`, `limit_price=150.0`, hardcoded
+timestamps `2024-01-15T10:00:00Z`, and `"Order cancelled"`), which implied
+orders were accepted/filled when nothing happened. That has been removed.
+
+Endpoints honestly return HTTP 501 Not Implemented (no order created, no
+fill recorded, nothing cancelled) or an empty list. No input is executed.
+"""
+
 from typing import List, Optional
-from datetime import datetime
-from pydantic import BaseModel, Field
-from typing import List, Optional
-from datetime import datetime
-from decimal import Decimal
-from pydantic import BaseModel, Field
-from typing import List, Optional
-from datetime import datetime
 from enum import Enum
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+router = APIRouter(tags=["Orders"])
+
+_NOT_IMPLEMENTED = (
+    "Order management is not implemented in this scaffold and is not connected "
+    "to any broker. Live order placement is disabled. No order was created, "
+    "no fill recorded, nothing was cancelled."
+)
 
 
 class OrderSide(str, Enum):
@@ -42,102 +65,36 @@ class OrderCreate(BaseModel):
     time_in_force: TimeInForce = TimeInForce.DAY
 
 
-class OrderResponse(BaseModel):
-    id: str
-    symbol: str
-    side: OrderSide
-    order_type: OrderType
-    quantity: float
-    filled_quantity: float = 0
-    limit_price: Optional[float] = None
-    stop_price: Optional[float] = None
-    time_in_force: TimeInForce = TimeInForce.DAY
-    status: str = "PENDING"
-    avg_fill_price: Optional[float] = None
-    created_at: datetime
-    updated_at: datetime
-
-
-router = APIRouter(tags=["Orders"])
-
-
 @router.post("/", response_model=dict)
-async def create_order(order: dict):
-    """Create a new order."""
-    import uuid
-    order_id = str(__import__('uuid').uuid4())
-    return {
-        "id": str(uuid.uuid4()),
-        "symbol": "AAPL",
-        "side": "BUY",
-        "order_type": "LIMIT",
-        "quantity": 100,
-        "filled_quantity": 0,
-        "limit_price": 150.0,
-        "status": "PENDING",
-        "created_at": "2024-01-15T10:00:00Z",
-        "updated_at": "2024-01-15T10:00:00Z",
-    }
+async def create_order(order: OrderCreate):
+    """Disabled. Does NOT create or execute any order. Returns 501."""
+    raise HTTPException(status_code=501, detail=_NOT_IMPLEMENTED)
 
 
 @router.get("/", response_model=List[dict])
 async def get_orders(
-    status: Optional[str] = Query(None),
+    status: Optional[str] = None,
     symbol: Optional[str] = None,
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    limit: int = 50,
+    offset: int = 0,
 ):
-    """Get orders."""
-    return [
-        {
-            "id": "ord_1",
-            "symbol": "AAPL",
-            "side": "BUY",
-            "order_type": "LIMIT",
-            "quantity": 100,
-            "filled_quantity": 100,
-            "limit_price": 150.0,
-            "status": "FILLED",
-            "avg_fill_price": 150.0,
-            "created_at": "2024-01-15T10:00:00Z",
-            "updated_at": "2024-01-15T10:05:00Z",
-        }
-    ]
+    """No order store exists. Honestly returns an empty list (no fabricated orders)."""
+    return []
 
 
 @router.get("/{order_id}")
 async def get_order(order_id: str):
-    """Get order details."""
-    return {
-        "id": "ord_1",
-        "symbol": "AAPL",
-        "side": "BUY",
-        "order_type": "LIMIT",
-        "quantity": 100,
-        "filled_quantity": 100,
-        "limit_price": 150.0,
-        "status": "FILLED",
-        "avg_fill_price": 150.0,
-        "created_at": "2024-01-15T10:00:00Z",
-        "updated_at": "2024-01-15T10:05:00Z",
-    }
+    """No order store exists. Returns 501; never returns fabricated order data."""
+    raise HTTPException(status_code=501, detail=_NOT_IMPLEMENTED)
 
 
 @router.delete("/{order_id}")
 async def cancel_order(order_id: str):
-    """Cancel an order."""
-    return {"message": "Order cancelled"}
+    """Disabled. Nothing is cancelled. Returns 501."""
+    raise HTTPException(status_code=501, detail=_NOT_IMPLEMENTED)
 
 
 @router.get("/{order_id}/fills")
 async def get_order_fills(order_id: str):
-    """Get order fills."""
-    return [
-        {
-            "fill_id": "fill_1",
-            "order_id": "ord_1",
-            "quantity": 100,
-            "price": 150.0,
-            "timestamp": "2024-01-15T10:00:00Z",
-        }
-    ]
+    """No fills exist. Honestly returns an empty list."""
+    return []

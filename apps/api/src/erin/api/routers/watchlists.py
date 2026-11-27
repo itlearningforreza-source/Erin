@@ -9,7 +9,7 @@ import json
 import secrets
 from erin.api.routers.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/watchlists", tags=["watchlists"])
+router = APIRouter(tags=["watchlists"])
 
 class WatchlistCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)

@@ -4,13 +4,18 @@ Monitors system health, data freshness, and anomalies.
 """
 
 import asyncio
+import uuid
 from typing import Any, Dict, List, Optional
 from dataclasses import dataclass, field
 from datetime import datetime, timezone, timedelta
 from enum import Enum
 
+import structlog
+
 from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
 from erin.data_core import SourceRegistry, DataIntegrityEngine
+
+logger = structlog.get_logger(__name__)
 
 
 class AlertSeverity(str, Enum):
@@ -19,14 +24,14 @@ class AlertSeverity(str, Enum):
     CRITICAL = "critical"
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Alert:
     """System alert."""
-    alert_id: str = field(default_factory=lambda: f"alt_{uuid.uuid4().hex[:12]}")
     severity: AlertSeverity
     title: str
     description: str
     source: str  # agent_id or component
+    alert_id: str = field(default_factory=lambda: f"alt_{uuid.uuid4().hex[:12]}")
     metadata: Dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     acknowledged: bool = False
@@ -34,6 +39,7 @@ class Alert:
     acknowledged_by: Optional[str] = None
 
 
+@dataclass
 class MonitoringAgentConfig(AgentConfig):
     """Configuration for Monitoring Agent."""
     agent_type: str = "monitoring"

@@ -332,16 +332,7 @@ class FinancialDataValidator:
                     source_id=source_id
                 ))
             
-            # Check for negative prices
-            for field_name, value in [("open", open_price), ("high", high_price), ("low", low_price), ("close", close_price)]:
-                if value < 0:
-                    issues.append(QualityIssue(
-                        issue_type=IssueType.NEGATIVE_PRICE,
-                        severity=QualitySeverity.ERROR,
-                        field=field_name,
-                        description=f"Negative {field_name} price: {value}",
-                        source_id=source_id
-                    ))
+            # Negative price check is done in _validate_numeric_fields to avoid duplicates
         
         except (InvalidOperation, ValueError):
             pass  # Already caught by numeric validation
@@ -521,19 +512,24 @@ class CrossProviderReconciler:
         consensus = Decimal(str(statistics.median(values))) if len(values) > 1 else values[0]
         
         # Discrepancy: max deviation from consensus
-        max_deviation = max(abs(v - consensus) / consensus for v in values) if consensus != 0 else Decimal("0")
+        if consensus != 0:
+            max_deviation = max(abs(v - consensus) / consensus for v in values)
+            providers_agree = sum(1 for v in values if abs(v - consensus) / consensus <= Decimal(str(self.discrepancy_threshold)))
+        else:
+            max_deviation = Decimal("0")
+            providers_agree = len(values)
         
         is_discrepant = max_deviation > Decimal(str(self.discrepancy_threshold))
         
         return ReconciliationResult(
             field=field,
             provider_values={k: str(v) for k, v in provider_values.items()},
-            consensus_value=str(consensus),
+            consensus_value=float(consensus),
             consensus_method="median",
             discrepancy_pct=float(max_deviation * 100),
             is_discrepant=is_discrepant,
             threshold_pct=self.discrepancy_threshold * 100,
-            providers_agree=sum(1 for v in values if abs(v - consensus) / consensus <= Decimal(str(self.discrepancy_threshold))) if consensus != 0 else len(values),
+            providers_agree=providers_agree,
             total_providers=len(provider_values)
         )
 
@@ -771,7 +767,7 @@ class QuarantineManager:
             return True
     
     async def release(self, quarantine_id: str) -> Optional[Dict[str, Any]]:
-        """Release a quarantined record (return the original record)."""
+        """Release a quarantined record (return the original record and remove from quarantine)."""
         if not self._initialized:
             await self.initialize()
         
@@ -780,7 +776,11 @@ class QuarantineManager:
             async with db.execute("SELECT record FROM quarantined_records WHERE quarantine_id = ?", (quarantine_id,)) as cursor:
                 row = await cursor.fetchone()
                 if row:
-                    return json.loads(row["record"])
+                    record = json.loads(row["record"])
+                    # Delete from quarantine
+                    await db.execute("DELETE FROM quarantined_records WHERE quarantine_id = ?", (quarantine_id,))
+                    await db.commit()
+                    return record
         return None
 
 
