@@ -12,6 +12,24 @@ from erin.api.routers.auth import get_current_user
 
 router = APIRouter(tags=["admin"])
 
+def _has_admin(current_user) -> bool:
+    """RBAC: parse `roles` (JSON string or list); exact `ADMIN`, not substring."""
+    roles = current_user.get("roles", []) if hasattr(current_user, "get") else []
+    if isinstance(roles, str):
+        try:
+            roles = json.loads(roles)
+        except (ValueError, TypeError):
+            roles = []
+    if isinstance(roles, str):  # single string role
+        roles = [roles]
+    return "ADMIN" in roles
+
+
+def _require_admin(current_user):
+    if not _has_admin(current_user):
+        raise HTTPException(status_code=403, detail="Admin role required")
+
+
 @router.get("/users", response_model=List[Dict[str, Any]])
 async def get_users(
     limit: int = Query(50, le=200),
@@ -19,7 +37,7 @@ async def get_users(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -31,7 +49,7 @@ async def get_users(
 
 @router.post("/users", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
 async def create_user(user: UserCreateAdmin, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -56,7 +74,7 @@ async def create_user(user: UserCreateAdmin, current_user = Depends(get_current_
 
 @router.get("/users/{user_id}", response_model=Dict[str, Any])
 async def get_user(user_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
-    if "ADMIN" not in current_user["roles"] and current_user["id"] != user_id:
+    if not _has_admin(current_user) and current_user["id"] != user_id:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -73,7 +91,7 @@ async def update_user(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    if "ADMIN" not in current_user["roles"] and current_user["id"] != user_id:
+    if not _has_admin(current_user) and current_user["id"] != user_id:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -97,7 +115,7 @@ async def update_user(
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(user_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -116,7 +134,7 @@ async def get_audit_log(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -145,7 +163,7 @@ async def get_audit_log(
 # Data Licenses
 @router.get("/licenses", response_model=List[Dict[str, Any]])
 async def get_licenses(current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:
@@ -160,7 +178,7 @@ async def update_license(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    if "ADMIN" not in current_user["roles"]:
+    if not _has_admin(current_user):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     
     with sqlite_transaction() as conn:

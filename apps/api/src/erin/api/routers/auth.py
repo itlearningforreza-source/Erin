@@ -32,7 +32,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
         expire = datetime.utcnow() + expires_delta
     else:
         expire = datetime.utcnow() + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "type": "access"})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
     return encoded_jwt
 
@@ -54,6 +54,10 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db = Depends(get
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
+        # Require an ACCESS token; reject refresh tokens used as access
+        # (previously a `type=refresh` token was accepted).
+        if payload.get("type") != "access":
+            raise credentials_exception
         token_data = TokenData(username=username)
     except JWTError:
         raise credentials_exception
@@ -62,6 +66,11 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db = Depends(get
         cursor = conn.execute("SELECT * FROM users WHERE username = ?", (token_data.username,))
         user = cursor.fetchone()
         if user is None:
+            raise credentials_exception
+        # `get_current_user` now enforces `is_active` (previously only the
+        # separate `get_current_active_user` checked it; `admin` used
+        # `get_current_user` directly).
+        if not user["is_active"]:
             raise credentials_exception
     return user
 

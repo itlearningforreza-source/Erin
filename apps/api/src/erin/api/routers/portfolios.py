@@ -153,6 +153,11 @@ async def add_position(
 @router.delete("/{portfolio_id}/positions/{figi}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_position(portfolio_id: str, figi: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
     with sqlite_transaction() as conn:
+        # Ownership check (prevents IDOR): only delete from a portfolio owned
+        # by the current user. Previously no `user_id` check.
+        owner = conn.execute("SELECT user_id FROM portfolios WHERE id = ?", (portfolio_id,)).fetchone()
+        if owner is None or owner["user_id"] != current_user["id"]:
+            raise HTTPException(status_code=404, detail="Position not found")
         cursor = conn.execute(
             "DELETE FROM positions WHERE portfolio_id = ? AND figi = ?",
             (portfolio_id, figi)
