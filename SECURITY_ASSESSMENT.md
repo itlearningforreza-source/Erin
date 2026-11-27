@@ -12,12 +12,18 @@
 - **No order placement / no fabricated `orders`.** 
 - **No fabricated frontend news.** `tsc`. 
 - `.gitignore` `!.env.example`. 
+- (cont.) pydantic v2 `model_config` + `protected_namespaces=()`. 
+- (cont.) `create_access_token type=access` + `get_current_user` **requires `type=="access"`** (rejects refresh-as-access) + enforces `is_active`. 
+- (cont.) `admin` `_has_admin` `json.loads` **exact `ADMIN`, no substring**. 
+- (cont.) `portfolios.remove_position` ownership check (anti-IDOR). 
+- (cont.) `model_config` (was deprecated `class Config`). 
+- (cont.) no fabricated `FRED` macro calendar events. 
 
 ## Findings (NOT resolved; honest)
 - **No secrets committed** but `.gitignore`/`.gitattributes`/`.env.example` were untracked; `.env.example` was ignored by `.env.*` (fixed); `SECRET_KEY` was insecure (fixed); provider keys are user's responsibility; **rotate any key ever in `.env`**; don't commit. 
-- **MFA not verified on login**; no `totp.verify` on `login`. **No account lockout.** **Refresh token usable as access.** `get_current_user` no `is_active`; `get_current_active_user` separate but `admin` uses `get_current_user`. **No revocation/token_version; `logout` no-op; no `iss/aud`.** **`PASSWORD_MIN_LENGTH`/`PASSWORD_REQUIRE_*` not enforced on `register`; no login throttle.** 
-- **RBAC:** `admin` `"ADMIN" in current_user["roles"]` **substring on JSON string**; no `json.loads`; roles seeded `["ADMIN"]`... `SUPERADMIN`... `get_current_user`. 
-- **Authorization:** `market_data`,`instruments`,`companies`,`fixed_income`,`derivatives`,`data_health`,`valuation GET /models`,`risk GET /var/models/results`,`admin`... **no global auth**; `watchlists`/`portfolios`/`workspace`... `user_id`; **`portfolios.remove_position` no `user_id` IDOR**; `risk` results not scoped; `market_intel.api` no auth. 
+- **MFA not verified on login**; no `totp.verify` on `login`. **No account lockout.** (refresh-as-access **fixed**: `type=access` required; `is_active` **enforced in `get_current_user`**.) **No revocation/token_version; `logout` no-op; no `iss/aud`.** **`PASSWORD_MIN_LENGTH`/`PASSWORD_REQUIRE_*` not enforced on `register`; no login throttle.** 
+- **RBAC:** `admin` (substring **fixed**: `json.loads` exact `ADMIN`); roles seeded; no global RBAC everywhere; `get_current_user`. 
+- **Authorization:** `market_data`,`instruments`,`companies`,`fixed_income`,`derivatives`,`data_health`,`valuation GET /models`,`risk GET /var/models/results`,`admin`... **no global auth**; `watchlists`/`portfolios`/`workspace`... `user_id`; **`portfolios.remove_position` IDOR (fixed: ownership check)**; `risk` results not scoped; `market_intel.api` no auth. 
 - **`market_intel/security/*` not wired; `hardening` placeholder SKIPPED; `penetration NotImplemented`.** 
 - **Rate limiting absent**; `RATE_LIMIT_*` unused; no security headers; no CSRF (bearer); docs exposed; `allow_credentials`+`*`. 
 - **SSRF:** `data-core` connectors + `_http_request` arbitrary; no allowlist/private-IP; no `url` scheme; `_fetch_ojk/_fetch_generic`. 
