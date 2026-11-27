@@ -1,0 +1,550 @@
+# ERIN 2.0 - Git Ignore
+
+# Dependencies
+node_modules/
+.pnpm-store/
+.target/
+Cargo.lock
+**/Cargo.lock
+**/target/
+**/.cargo/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.pdm.toml
+.poetry
+pip-wheel-metadata/
+.uv/
+uv.lock
+*.egg-info/
+dist/
+build/
+*.egg
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.log
+
+# Build outputs
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+packages/ui-core/dist/
+packages/ui-core/.storybook/
+
+# Test artifacts
+artifacts/
+coverage/
+.nyc_output/
+.junit.xml
+test-results/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.duckdb
+*.parquet
+data/
+.erin/
+
+# Logs
+*.log
+logs/
+*.out
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Secrets
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+.env.local
+.env.production
+
+# Tauri
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/*.app
+apps/desktop/src-tauri/*.dmg
+apps/desktop/src-tauri/*.exe
+apps/desktop/src-tauri/*.msi
+apps/desktop/src-tauri/*.AppImage
+apps/desktop/src-tauri/*.deb
+apps/desktop/src-tauri/*.rpm
+apps/desktop/src-tauri/*.snap
+apps/desktop/src-tauri/bundle/
+
+# Vite
+.vite/
+dist/
+dist-ssr/
+*.local
+
+# Turbo
+.turbo/
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+
+# pnpm
+pnpm-lock.yaml.bak
+
+# Cargo
+Cargo.lock.bak
+
+# Docker
+.docker/
+
+# Kubernetes
+kubeconfig
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Ansible
+*.retry
+
+# Backup
+*.bak
+*.backup
+*~
+
+# Temporary
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Profiling
+*.prof
+*.profraw
+*.gcda
+*.gcno
+*.gcov
+
+# Fuzzing
+fuzz/
+corpus/
+
+# Benchmarks
+benchmarks/
+.benchmarks/
+
+# Documentation
+docs/_build/
+site/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Spyder
+.spyderproject
+.spyproject
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Rust Analyzer
+rust-analyzer/
+
+# Tauri
+tauri.conf.json.bak
+
+# ESLint
+.eslintcache
+
+# Stylelint
+.stylelintcache
+
+# Prettier
+.prettierrc.*
+
+# Semgrep
+.semgrep_cache/
+
+# Bandit
+.bandit
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# PyTest
+.pytest_cache/
+
+# Hypothesis
+.hypothesis/
+
+# Pip Audit
+pip-audit.json
+
+# Cargo Audit
+cargo-audit.json
+
+# Syft
+sbom.json
+
+# Grype
+grype.json
+
+# Cosign
+cosign.key
+cosign.pub
+
+# Sigstore
+sigstore/
+
+# Trivy
+trivy.db
+trivy.db-journal
+
+# Hadolint
+.hadolint.yaml
+
+# Dependabot
+.github/dependabot.yml
+
+# Renovate
+renovate.json
+renovate.json5
+
+# GitHub Actions
+.github/workflows/*.yml.bak
+
+# Pre-commit
+.pre-commit-config.yaml.bak
+
+# Commitizen
+.cz.toml
+.commitlintrc
+
+# Semantic Release
+.release.yml
+.releaserc
+
+# Changesets
+.changeset/
+
+# Conventional Commits
+.commitlintrc.json
+.commitlintrc.yaml
+.commitlintrc.yml
+
+# Commit Message
+COMMIT_EDITMSG
+
+# Git
+.git/
+.gitignore
+.gitattributes
+.gitmodules
+.gitkeep
+.git-blame-ignore-revs
+.git-rebase-merge-head
+
+# Git LFS
+.git/lfs/
+*.lfs
+
+# Submodules
+.submodule/
+
+# Worktrees
+.worktrees/
+
+# Bisect
+.git/BISECT_LOG
+
+# Merge
+MERGE_HEAD
+MERGE_MSG
+MERGE_MODE
+
+# Rebase
+rebase-apply/
+rebase-merge/
+
+# Cherry-pick
+CHERRY_PICK_HEAD
+
+# Revert
+REVERT_HEAD
+
+# Squash
+SQUASH_MSG
+
+# Stash
+stash
+
+# Tags
+TAG_EDITMSG
+
+# Notes
+NOTES_EDITMSG
+
+# Description
+description
+
+# Pack
+pack-refs
+
+# Shallow
+shallow
+
+# Index
+index
+
+# Logs
+logs/
+logs/HEAD
+
+# Refs
+refs/bisect/
+refs/rewritten/
+refs/stash
+refs/remotes/
+refs/tags/
+
+# Objects
+objects/
+objects/info/
+objects/pack/
+
+# Hooks
+hooks/
+hooks/pre-commit
+hooks/pre-push
+hooks/commit-msg
+hooks/pre-receive
+hooks/update
+hooks/post-receive
+hooks/post-update
+hooks/pre-auto-gc
+hooks/post-rewrite
+hooks/sendemail-validate
+
+# Config
+config
+config.worktree
+
+# Info
+info/
+info/alternates
+info/grafts
+info/exclude
+info/attributes
+
+# SVN
+svn/
+
+# CVS
+CVS/
+CVSROOT/
+
+# Bazaar
+.bzr/
+
+# Mercurial
+.hg/
+.hgignore
+.hgsub
+.hgsubstate
+.hgtags
+
+# Perforce
+.p4config
+.p4ignore
+
+# Fossil
+.fossil
+
+# Darcs
+.darcs/
+.darcsignore
+
+# Monotone
+.mtn/
+
+# Arch
+.arch-ids
+.arch-inventory
+.arch-params
+
+# BitKeeper
+BitKeeper/
+BitKeeper.log
+
+# Teamware
+.teamware/
+
+# ClearCase
+.vobs/
+.views/
+
+# AccuRev
+.ac/
+.acignore
+
+# Plastic
+.plastic/
+plastic.info
+
+# StarTeam
+.starteam/
+
+# Vault
+.vault/
+
+# Dimensions
+.dm/
+.dimensions
+
+# Serena
+.serena/
+
+# Codeville
+.codeville/
+
+# Veracity
+.veracity/
+
+# SourceSafe
+srcsafe.ini
+vssver.scc
+vssver2.scc
+
+# PVCS
+pvcs/
+
+# MKS
+mks/
+
+# CA
+ca/
+
+# Telelogic
+.telelogic/
+
+# Rational
+.rational/
+
+# Synergy
+.synergy/
+
+# ClearQuest
+.clearquest/
+
+# DOORS
+.doors/
+
+# Jazz
+.jazz/
+
+# Polarion
+.polarion/
+
+# SpiraTeam
+.spirateam/
+
+# TestRail
+.testrail/
+
+# qTest
+.qtest/
+
+# Zephyr
+.zephyr/
+
+# Xray
+.xray/
+
+# TestLink
+.testlink/
+
+# PractiTest
+.practitest/
+
+# TestRail
+.testrail/
+
+# qTest
+.qtest/
+
+# Zephyr
+.zephyr/
+
+# Xray
+.xray/
+
+# TestLink
+.testlink/
+
+# PractiTest
+.practitest/
+
+# TestRail
+.testrail/
+
+# qTest
+.qtest/
+
+# Zephyr
+.zephyr/
+
+# Xray
+.xray/
+
+# TestLink
+.testlink/
+
+# PractiTest
+.practitest/conda/
+conda/
+
+# Keep dependency lockfiles for reproducible builds
+!Cargo.lock
+!uv.lock
