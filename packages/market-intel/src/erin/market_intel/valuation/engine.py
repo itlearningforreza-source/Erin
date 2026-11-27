@@ -100,7 +100,9 @@ class DCFEngine:
         nwc_change = revenue * nwc_pct
         
         fcff = nopat + depreciation - capex - nwc_change
-        return max(fcff, Decimal('0'))  # FCFF shouldn't be negative in steady state
+        # Do NOT clamp to zero: negative FCFF is real (e.g. heavy investment/
+        # stress) and clamping silently inflates enterprise value.
+        return fcff
     
     @staticmethod
     def calculate_wacc(
@@ -188,7 +190,10 @@ class DCFEngine:
             )
         else:
             # Need EBITDA for exit multiple
-            terminal_ebitda = inputs.revenue_growth_years[-1] * inputs.ebitda_margin * revenue
+            # Terminal-year revenue (after final growth) * EBITDA margin.
+            # Was `revenue_growth_years[-1] * ebitda_margin * revenue` (growth
+            # rate mistakenly used instead of revenue).
+            terminal_ebitda = revenue * inputs.ebitda_margin
             terminal_value = self.calculate_terminal_value_exit_multiple(
                 terminal_ebitda, inputs.exit_multiple
             )
@@ -201,7 +206,11 @@ class DCFEngine:
         pv_explicit_fcf = sum(pv_fcf_list)
         enterprise_value = pv_explicit_fcf + pv_terminal
         
-        # Equity value
+        # Equity value. CONVENTION (must be consistent with caller):
+        # `net_debt` = total_debt - cash. If `net_debt` already nets cash, do
+        # NOT also add `cash` (see known limitation TF-009: currently both
+        # `net_debt` and `cash` are provided; caller must set them consistently
+        # to avoid double-counting cash).
         equity_value = enterprise_value - inputs.net_debt + inputs.cash
         value_per_share = equity_value / inputs.shares_outstanding if inputs.shares_outstanding > 0 else Decimal('0')
         

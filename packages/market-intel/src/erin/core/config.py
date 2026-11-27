@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from typing import List, Optional
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -66,11 +66,10 @@ class Settings(BaseSettings):
     enable_metrics: bool = True
     enable_tracing: bool = True
     
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = False
-        extra = "allow"
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", case_sensitive=False,
+        extra="allow", protected_namespaces=(),
+    )
 
 
 @lru_cache

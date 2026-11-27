@@ -19,7 +19,7 @@ import aiosqlite
 import structlog
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 from pydantic_core import Url
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = structlog.get_logger(__name__)
 
@@ -253,8 +253,7 @@ class SourceRegistrySettings(BaseSettings):
     default_reliability: float = 0.5
     min_reliability_for_auto_use: float = 0.7
     
-    class Config:
-        env_prefix = "ERIN_SOURCE_"
+    model_config = SettingsConfigDict(env_prefix="ERIN_SOURCE_", protected_namespaces=())
 
 
 class SourceRegistry:

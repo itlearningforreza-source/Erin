@@ -356,86 +356,10 @@ class FREDEconomicCalendarProvider(CalendarProvider):
         end_date: date,
         countries: List[str] = None
     ) -> List[EconomicEvent]:
-        # In production, would call FRED API
-        # For now, return sample events
-        events = []
-        
-        # Sample high-impact US events
-        sample_events = [
-            {
-                'title': 'Nonfarm Payrolls',
-                'category': EventCategory.EMPLOYMENT,
-                'importance': EventImportance.CRITICAL,
-                'country': 'US',
-                'unit': 'Thousands',
-                'previous': Decimal('200'),
-                'consensus': Decimal('180'),
-            },
-            {
-                'title': 'CPI YoY',
-                'category': EventCategory.INFLATION,
-                'importance': EventImportance.CRITICAL,
-                'country': 'US',
-                'unit': '%',
-                'previous': Decimal('3.2'),
-                'consensus': Decimal('3.1'),
-            },
-            {
-                'title': 'FOMC Rate Decision',
-                'category': EventCategory.MONETARY_POLICY,
-                'importance': EventImportance.CRITICAL,
-                'country': 'US',
-                'unit': '%',
-                'previous': Decimal('5.50'),
-                'consensus': Decimal('5.50'),
-            },
-            {
-                'title': 'GDP QoQ',
-                'category': EventCategory.GROWTH,
-                'importance': EventImportance.HIGH,
-                'country': 'US',
-                'unit': '%',
-                'previous': Decimal('2.1'),
-                'consensus': Decimal('2.0'),
-            },
-            {
-                'title': 'Retail Sales MoM',
-                'category': EventCategory.CONSUMER,
-                'importance': EventImportance.HIGH,
-                'country': 'US',
-                'unit': '%',
-                'previous': Decimal('0.3'),
-                'consensus': Decimal('0.2'),
-            },
-        ]
-        
-        import random
-        base_date = datetime.combine(start_date, time(12, 30))  # 8:30 AM ET
-        
-        for i, evt in enumerate(sample_events):
-            event_date = base_date + timedelta(days=i * 7)
-            if event_date.date() > end_date:
-                break
-            
-            event = EconomicEvent(
-                source=self.name,
-                source_event_id=f"fred_{evt['title'].lower().replace(' ', '_')}",
-                title=evt['title'],
-                category=evt['category'],
-                importance=evt['importance'],
-                country=evt['country'],
-                unit=evt['unit'],
-                previous_value=evt.get('previous'),
-                consensus_forecast=evt.get('consensus'),
-                scheduled_time=event_date,
-                timezone='America/New_York',
-                status=EventStatus.SCHEDULED if event_date > datetime.utcnow() else EventStatus.RELEASED,
-                tags=['macro', 'us', evt['category'].value.lower()],
-            )
-            events.append(event)
-        
-        return events
-
+        # NOT IMPLEMENTED: no real FRED economic-calendar call. We must NOT
+        # fabricate events, consensus, previous values, dates, or attribute
+        # invented stories to FRED. Return an empty list honestly.
+        return []
 
 class InvestingComCalendarProvider(CalendarProvider):
     """Investing.com economic calendar provider."""

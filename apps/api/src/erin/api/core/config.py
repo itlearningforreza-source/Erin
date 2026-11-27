@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import model_validator
 from typing import List
 import os
@@ -118,10 +118,13 @@ class Settings(BaseSettings):
     PASSWORD_REQUIRE_NUMBERS: bool = True
     PASSWORD_REQUIRE_SYMBOLS: bool = True
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
-        extra = "allow"
+    # pydantic-settings v2: `class Config` is deprecated; `model_config` is canonical.
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+        extra="allow",
+        protected_namespaces=(),
+    )
 
     @model_validator(mode="after")
     def _validate_secret_key(self) -> "Settings":
