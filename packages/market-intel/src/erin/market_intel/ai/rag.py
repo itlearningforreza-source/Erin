@@ -424,16 +424,15 @@ class Generator:
         # Build prompt based on mode
         prompt = self._build_prompt(query, context, mode)
         
-        # In production, would call LLM API
-        # For now, return structured response based on mode
+        # No language model is connected; no fabricated content or confidence.
         text = await self._mock_generate(prompt, mode)
-        
+
         generation_time = (time.time() - start_time) * 1000
-        
+
         return GenerationResult(
             text=text,
             citations=[],
-            confidence=Decimal('0.85'),
+            confidence=Decimal('0'),
             generation_time_ms=generation_time,
             tokens_used=len(text.split()),
             model=self.config.generation_model
@@ -460,19 +459,8 @@ class Generator:
         return prompt
     
     async def _mock_generate(self, prompt: str, mode: GenerationMode) -> str:
-        """Mock generation for testing."""
-        # In production, would call OpenAI, Anthropic, or local LLM
-        if mode == GenerationMode.SUMMARY:
-            return "Based on the provided documents, the key findings are: [summary would be generated here]"
-        elif mode == GenerationMode.ANALYSIS:
-            return "Analysis of the provided financial data reveals: [analysis would be generated here]"
-        elif mode == GenerationMode.REPORT:
-            return "# Financial Report\n\n## Executive Summary\n[report content would be generated here]"
-        elif mode == GenerationMode.QA:
-            return "Based on the provided context: [answer would be generated here]"
-        elif mode == GenerationMode.FORECAST:
-            return "Based on historical data and current trends: [forecast would be generated here]"
-        return "Response generated based on context."
+        """No language model is connected; no fabricated content is returned."""
+        return "[no language model connected; no content generated; no financial numbers invented]"
 
 
 class RAGPipeline:

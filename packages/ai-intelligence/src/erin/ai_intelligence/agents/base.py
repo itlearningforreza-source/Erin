@@ -129,6 +129,8 @@ class BaseAgent(ABC):
                 await self._worker_task
             except asyncio.CancelledError:
                 pass
+            finally:
+                self._worker_task = None
         self.status = AgentStatus.IDLE
         logger.info("Agent stopped", agent_id=self.config.agent_id)
     
@@ -162,7 +164,8 @@ class BaseAgent(ABC):
             except asyncio.TimeoutError:
                 continue
             except asyncio.CancelledError:
-                break
+                # propagate cancellation; do not swallow (avoids event-loop noise)
+                raise
             except Exception as e:
                 logger.error("Worker loop error", agent_id=self.config.agent_id, error=str(e))
                 await asyncio.sleep(5)

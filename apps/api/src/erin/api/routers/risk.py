@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime
 from decimal import Decimal
@@ -106,8 +106,7 @@ class StressTestResponse(BaseModel):
     created_at: datetime
     created_by: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 @router.post("/stress-tests", response_model=StressTestResponse, status_code=status.HTTP_201_CREATED)
 async def create_stress_test(test: StressTestCreate, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):

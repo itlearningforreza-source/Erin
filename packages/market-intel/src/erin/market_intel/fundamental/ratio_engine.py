@@ -111,7 +111,7 @@ class RatioEngine:
         total_equity = bs_items.get("TotalEquity")
         
         # Gross Margin
-        if revenue and gross_profit:
+        if revenue and gross_profit is not None:
             ratios.append({
                 "company_id": company_id,
                 "period_end": period_end.isoformat(),
@@ -123,7 +123,7 @@ class RatioEngine:
             })
         
         # Operating Margin
-        if revenue and operating_income:
+        if revenue and operating_income is not None:
             ratios.append({
                 "company_id": company_id,
                 "period_end": period_end.isoformat(),
@@ -135,7 +135,7 @@ class RatioEngine:
             })
         
         # Net Profit Margin
-        if revenue and net_income:
+        if revenue and net_income is not None:
             ratios.append({
                 "company_id": company_id,
                 "period_end": period_end.isoformat(),
@@ -147,7 +147,7 @@ class RatioEngine:
             })
         
         # Return on Assets (ROA)
-        if net_income and total_assets:
+        if total_assets and net_income is not None:
             ratios.append({
                 "company_id": company_id,
                 "period_end": period_end.isoformat(),
@@ -159,7 +159,7 @@ class RatioEngine:
             })
         
         # Return on Equity (ROE)
-        if net_income and total_equity:
+        if total_equity and net_income is not None:
             ratios.append({
                 "company_id": company_id,
                 "period_end": period_end.isoformat(),

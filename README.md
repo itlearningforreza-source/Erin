@@ -207,7 +207,7 @@ cd apps/desktop && pnpm dev
 # Backend API (FastAPI + uv)
 cd /home/rezaahmadkhairuddin/ERIN
 PYTHONPATH=packages/market-intel/src:packages/data-infra/src \
-uv run uvicorn erin.api_entry:app --host 0.0.0.0 --port 8000
+uv run uvicorn erin.api.main:app --host 0.0.0.0 --port 8000
 # → http://localhost:8000 (API) | http://localhost:8000/docs (Swagger)
 ```
 
@@ -248,7 +248,7 @@ uv run pre-commit install
 cd apps/desktop && pnpm dev             # Frontend at :1420
 # Terminal 2:
 PYTHONPATH=packages/market-intel/src:packages/data-infra/src \
-uv run uvicorn erin.api_entry:app --host 0.0.0.0 --port 8000 --reload
+uv run uvicorn erin.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ---

@@ -1,5 +1,7 @@
 """Event-Driven Backtesting Engine - Bar-by-bar simulation with realistic execution."""
 
+import uuid
+
 import numpy as np
 import pandas as pd
 from dataclasses import dataclass, field
@@ -335,12 +337,12 @@ class Portfolio:
                 if symbol in self.cost_basis:
                     del self.cost_basis[symbol]
         
-        # Update cash
-        cost = trade.quantity * trade.price + trade.commission + trade.slippage
+        # Update cash. `trade.price` already includes slippage (applied once);
+        # `trade.slippage` is for reporting only, NOT subtracted again.
         if trade.side == 'BUY':
-            self.cash -= cost
+            self.cash -= trade.quantity * trade.price + trade.commission
         else:
-            self.cash += trade.quantity * trade.price - trade.commission - trade.slippage
+            self.cash += trade.quantity * trade.price - trade.commission
 
 
 class ExecutionSimulator:
@@ -359,35 +361,36 @@ class ExecutionSimulator:
         portfolio: Portfolio,
         timestamp: datetime
     ) -> Optional[Trade]:
-        """Simulate order execution."""
-        
-        if order.side == 'BUY':
-            price = Decimal(str(bar['high']))  # Buy at high (conservative)
-        else:
-            price = Decimal(str(bar['low']))   # Sell at low (conservative)
-        
-        # Apply slippage
+        """Simulate order execution.
+
+        NOTE: no BUY@high / SELL@low. Fill at `close` (fallback `open`).
+        Slippage applied once to `exec_price`; NOT double-counted in cash.
+        `min_commission` honored; `allow_short` honored.
+        """
+        raw_price = bar.get('close', bar.get('open', bar.get('high')))
+        price = Decimal(str(raw_price))
+
+        # Apply slippage once
         slippage = price * (self.slippage_bps / Decimal('10000'))
         if order.side == 'BUY':
             exec_price = price + slippage
         else:
             exec_price = price - slippage
-        
+
+        # Calculate costs (commission once; `min_commission`)
+        cost = exec_price * order.quantity
+        commission = max(cost * (self.commission_bps / Decimal('10000')), self.min_commission)
+
         # Check if we have enough cash/position
         if order.side == 'BUY':
-            cost = exec_price * order.quantity
-            commission = max(cost * (self.commission_bps / Decimal('10000')), Decimal('1.00'))
             total_cost = cost + commission
             if portfolio.cash < total_cost:
                 return None  # Not enough cash
         else:
             position = portfolio.get_position(order.symbol)
-            if position < order.quantity:
-                return None  # Not enough position (no short allowed)
-        
-        # Calculate costs
-        cost = exec_price * order.quantity
-        commission = max(cost * (self.commission_bps / Decimal('10000')), Decimal('1.00'))
+            if not self.allow_short and position < order.quantity:
+                return None  # Not enough position (short not allowed)
+
         slippage_cost = slippage * order.quantity
         
         # Create trade

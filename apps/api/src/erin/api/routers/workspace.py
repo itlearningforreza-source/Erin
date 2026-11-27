@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime
 from decimal import Decimal
@@ -123,8 +123,7 @@ class WorkspaceResponse(WorkspaceBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 @router.get("/workspaces", response_model=List[WorkspaceResponse])
 async def get_workspaces(current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):

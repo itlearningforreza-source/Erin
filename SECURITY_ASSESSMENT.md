@@ -27,7 +27,7 @@
 - **`market_intel/security/*` not wired; `hardening` placeholder SKIPPED; `penetration NotImplemented`.** 
 - **Rate limiting absent**; `RATE_LIMIT_*` unused; no security headers; no CSRF (bearer); docs exposed; `allow_credentials`+`*`. 
 - **SSRF:** `data-core` connectors + `_http_request` arbitrary; no allowlist/private-IP; no `url` scheme; `_fetch_ojk/_fetch_generic`. 
-- **`market_intel.ai.tools` `_execute_python` RCE + `os.environ` (SECRET_KEY/*_API_KEY*) + `subprocess` + timeout only + not sandboxed; `_query_database` SQLi + `LIMIT` injection + not read-only; `_http_request`; `_store_audit` raw; `allowed_roles`/`sandbox_profile`/`ApprovalManager` not enforced; `apps/api /ai/tools/execute` no-op currently.** 
+- **`market_intel.ai.tools` `_execute_python` removed; no `subprocess`/`os.environ`; no synthetic; `_query_database` read-only `SELECT` + no injection + safe `LIMIT`; `_http_request` SSRF-blocked (scheme + private/metadata IP); `_store_audit` raw; `allowed_roles`/`sandbox_profile`/`ApprovalManager` not enforced; `apps/api /ai/tools/execute` no-op currently.** 
 - **Prompt injection no defense;** `rag._build_prompt` raw; `_mock_generate`; `macro` scraping; retrieved docs must not override system. 
 - **Safe file processing** `_parse_excel`... `document_pipeline`, `openpyxl`, `beautifulsoup4`, `bleach`, `nbconvert`...; sandboxed execution not for app; `tauri-plugin-fs/shell/http`; `tauri` CSP...; no verified. 
 - **Encryption at rest / TLS in transit** not enforced; SQLite plain; `.env` 600; `k8s secrets placeholder`; `mTLS` not app. 

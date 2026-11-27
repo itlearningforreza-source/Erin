@@ -118,9 +118,14 @@ class BlackScholesMerton:
         q_f = float(q)
         sigma_f = float(sigma)
         
-        if T_f <= 0 or sigma_f <= 0:
-            return 0.0
-        
+        # No `d1->0.0`. Undefined inputs are an error, not zero.
+        if T_f <= 0:
+            raise ValueError("d1 undefined: T must be > 0")
+        if sigma_f <= 0:
+            raise ValueError("d1 undefined: sigma must be > 0")
+        if S_f <= 0 or K_f <= 0:
+            raise ValueError("d1 undefined: S and K must be > 0")
+
         d1_val = (math.log(S_f / K_f) + (r_f - q_f + 0.5 * sigma_f**2) * T_f) / (sigma_f * math.sqrt(T_f))
         return Decimal(str(d1_val))
     
@@ -278,8 +283,9 @@ class BlackScholesMerton:
         try:
             iv = brentq(price_diff, 0.001, 5.0)
             return Decimal(str(iv))
-        except ValueError:
-            return Decimal('0')
+        except ValueError as e:
+            # No `implied_vol->0`. No root in [0.001, 5.0]; honest error.
+            raise ValueError("no implied volatility found in [0.001, 5.0]") from e
 
 
 class BinomialTree:
@@ -363,8 +369,9 @@ class BinomialTree:
         try:
             iv = brentq(price_diff, 0.001, 5.0)
             return Decimal(str(iv))
-        except ValueError:
-            return Decimal('0')
+        except ValueError as e:
+            # No `implied_vol->0`. No root in [0.001, 5.0]; honest error.
+            raise ValueError("no implied volatility found in [0.001, 5.0]") from e
 
 
 class MonteCarloPricer:

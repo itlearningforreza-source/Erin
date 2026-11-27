@@ -4,9 +4,9 @@ import asyncio
 import logging
 import json
 import hashlib
-import subprocess
-import tempfile
-import os
+import ipaddress
+import socket
+import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, date, timedelta
 from decimal import Decimal
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 from erin.market_intel.quant.optimization import OptimizationEngine, OptimizationMethod, OptimizationConfig
 from erin.market_intel.risk import VaREngine, VaRMethod, VaRConfig
 from erin.market_intel.quant.monte_carlo import MonteCarloEngine, MCConfig, MonteCarloModel
-from erin.market_intel.quant.factor_models import FactorModelEngine, FactorModelConfig, FactorModelType
+# no factor-model imports; run_factor_analysis is honestly not implemented
 from erin.market_intel.macro import EconomicCalendar, NLPProcessor
 from erin.market_intel.trading.backtest import EventDrivenBacktester, BacktestConfig, BacktestMode
 from erin.data_infra.storage.sqlite import get_sqlite_storage
@@ -387,27 +387,6 @@ class ToolRegistry:
             timeout_seconds=15
         ))
         
-        # Python code execution (sandboxed)
-        self.register(ToolDefinition(
-            name="execute_python",
-            version="1.0",
-            description="Execute Python code in sandboxed environment",
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "code": {"type": "string"},
-                    "libraries": {"type": "array", "items": {"type": "string"}},
-                    "timeout": {"type": "integer", "default": 30}
-                },
-                "required": ["code"]
-            },
-            output_schema={"type": "object"},
-            sensitivity=ToolSensitivity.HIGH,
-            sandbox_profile=SandboxProfile.PYTHON_FULL,
-            timeout_seconds=60,
-            allowed_roles=["researcher", "trader", "admin"]
-        ))
-        
         # SQL query (read-only)
         self.register(ToolDefinition(
             name="query_database",
@@ -491,17 +470,25 @@ class ToolExecutor:
         inputs: Dict[str, Any],
         session_id: str,
         user_id: str,
-        tool_version: str = "1.0"
+        tool_version: str = "1.0",
+        role: Optional[str] = None,
     ) -> ToolCall:
-        """Execute a tool with full audit trail."""
+        """Execute a tool with full audit trail. `allowed_roles` enforced."""
         import time
-        
+
         tool = self.registry.get_tool(tool_name, tool_version)
         if not tool:
             raise ValueError(f"Tool not found: {tool_name}@{tool_version}")
-        
+
         if not tool.is_active:
             raise ValueError(f"Tool not active: {tool_name}")
+
+        # Enforce allowed_roles (previously not checked on execute).
+        if tool.allowed_roles:
+            if role is None or role not in tool.allowed_roles:
+                raise PermissionError(
+                    f"role {role!r} not in allowed_roles {tool.allowed_roles} for {tool_name}"
+                )
         
         # Create tool call record
         call = ToolCall(
@@ -567,8 +554,6 @@ class ToolExecutor:
             return await self._search_news(inputs)
         elif tool.name == "analyze_text":
             return await self._analyze_text(inputs)
-        elif tool.name == "execute_python":
-            return await self._execute_python(inputs)
         elif tool.name == "query_database":
             return await self._query_database(inputs)
         elif tool.name == "http_request":
@@ -577,15 +562,28 @@ class ToolExecutor:
             raise ValueError(f"Tool not implemented: {tool.name}")
     
     async def _get_market_data(self, inputs: Dict) -> Dict:
-        # Would integrate with market data service
+        # No fabricated prices. No real market-data provider is wired here.
         symbols = inputs.get("symbols", [])
-        return {"data": {s: {"price": 100.0, "change": 0.5} for s in symbols}}
-    
+        return {
+            "data": {s: None for s in symbols},
+            "source": "unavailable",
+            "note": "no real market-data provider connected; no synthetic prices returned",
+        }
+
     async def _get_fundamental_data(self, inputs: Dict) -> Dict:
-        return {"financials": [], "ratios": {}}
-    
+        return {
+            "financials": [],
+            "ratios": {},
+            "source": "unavailable",
+            "note": "no real fundamental-data provider connected; no synthetic data returned",
+        }
+
     async def _calculate_technical_indicators(self, inputs: Dict) -> Dict:
-        return {"indicators": {}}
+        return {
+            "indicators": {},
+            "source": "unavailable",
+            "note": "no real price data connected; no synthetic indicators returned",
+        }
     
     async def _calculate_var(self, inputs: Dict) -> Dict:
         from erin.market_intel.risk import VaREngine, VaRMethod, VaRConfig
@@ -598,15 +596,23 @@ class ToolExecutor:
         horizon = inputs.get("horizon_days", 1)
         portfolio_value = Decimal(str(inputs.get("portfolio_value", 1000000)))
         
-        # Generate synthetic returns for demo
+        # No synthetic returns. Real return data is required.
         symbols = list(positions.keys())
-        returns = np.random.normal(0.0005, 0.01, (len(symbols), 252))
-        
-        # Weight by positions
-        weights = np.array([positions[s] for s in symbols])
-        weights = weights / weights.sum()
-        portfolio_returns = returns.T @ weights
-        
+        if "portfolio_returns" in inputs:
+            portfolio_returns = np.array(inputs["portfolio_returns"], dtype=float)
+        elif "returns" in inputs:
+            returns = np.array(inputs["returns"], dtype=float)
+            weights = np.array([positions[s] for s in symbols], dtype=float)
+            if weights.sum() == 0:
+                raise ValueError("position weights sum to zero; cannot compute VaR")
+            weights = weights / weights.sum()
+            portfolio_returns = (returns.T @ weights) if returns.shape[0] == len(symbols) else (returns @ weights)
+        else:
+            raise ValueError(
+                "no synthetic returns; provide real 'returns' or 'portfolio_returns'. "
+                "AI must not invent financial numbers."
+            )
+
         var_engine = VaREngine()
         config = VaRConfig(method=method, confidence_level=confidence, horizon_days=horizon)
         var_val, es_val, details = var_engine.calculate_var(portfolio_returns, portfolio_value, config)
@@ -628,11 +634,15 @@ class ToolExecutor:
         scenario = inputs.get("scenario", "2008_crisis")
         portfolio_value = Decimal(str(inputs.get("portfolio_value", 1000000)))
         
-        # Mock portfolio returns
-        symbols = list(positions.keys())
-        portfolio_returns = {s: np.random.normal(0.0005, 0.01, 252) for s in symbols}
-        weights = {s: positions[s] for s in symbols}
-        
+        # No mock portfolio returns. Real return data is required.
+        if inputs.get("portfolio_returns") is None:
+            raise ValueError(
+                "no synthetic returns; provide real 'portfolio_returns'. "
+                "AI must not invent financial numbers."
+            )
+        portfolio_returns = inputs["portfolio_returns"]
+        weights = {s: positions[s] for s in positions}
+
         result = engine.run_stress_test(portfolio_returns, weights, scenario, portfolio_value)
         
         return {
@@ -650,9 +660,14 @@ class ToolExecutor:
         symbols = inputs["symbols"]
         method = OptimizationMethod(inputs["method"])
         
-        # Generate synthetic returns
-        returns = np.random.normal(0.0005, 0.01, (len(symbols), 252))
-        
+        # No synthetic returns. Real return data is required.
+        if inputs.get("returns") is None:
+            raise ValueError(
+                "no synthetic returns; provide real 'returns'. "
+                "AI must not invent financial numbers."
+            )
+        returns = np.array(inputs["returns"], dtype=float)
+
         opt = OptimizationEngine()
         opt.set_data(returns.T, symbols)
         
@@ -667,8 +682,11 @@ class ToolExecutor:
         }
     
     async def _run_backtest(self, inputs: Dict) -> Dict:
-        # Simplified backtest
-        return {"trades": [], "metrics": {}}
+        # No synthetic backtest. Not wired to real data; no fabricated metrics.
+        raise NotImplementedError(
+            "run_backtest tool is not implemented; no synthetic backtest. "
+            "Use the verified backtesting engine with real data."
+        )
     
     async def _run_monte_carlo(self, inputs: Dict) -> Dict:
         from erin.market_intel.quant.monte_carlo import MonteCarloEngine, MCConfig, MonteCarloModel
@@ -693,32 +711,26 @@ class ToolExecutor:
         }
     
     async def _run_factor_analysis(self, inputs: Dict) -> Dict:
-        from erin.market_intel.quant.factor_models import FactorModelEngine, FactorModelConfig, FactorModelType
-        
-        engine = FactorModelEngine()
-        model_type = FactorModelType(inputs.get("model_type", "ff3"))
-        
-        # Would load real factor data
-        config = FactorModelConfig(model_type=model_type)
-        # engine.load_fama_french_factors(...)
-        
-        return {"betas": {}, "alpha": 0, "r_squared": 0}
+        # No bundled factor data; no synthetic factors; no fabricated alpha/r-squared.
+        raise NotImplementedError(
+            "run_factor_analysis is not implemented; no real factor data is bundled. "
+            "AI must not invent financial numbers."
+        )
     
     async def _get_economic_calendar(self, inputs: Dict) -> Dict:
-        from erin.market_intel.macro import EconomicCalendar, FREDEconomicCalendarProvider
-        from datetime import date, timedelta
-        
-        provider = FREDEconomicCalendarProvider()
-        start = date.fromisoformat(inputs.get("start_date", date.today().isoformat()))
-        end = date.fromisoformat(inputs.get("end_date", (date.today() + timedelta(days=30)).isoformat()))
-        
-        await provider.sync_calendar(start, end, inputs.get("countries"))
-        events = provider.calendar.get_events()
-        
-        return {"events": [{"title": e.title, "date": e.scheduled_time.isoformat(), "importance": e.importance.value} for e in events]}
-    
+        # No fabricated macro events. No real provider is wired.
+        return {
+            "events": [],
+            "source": "unavailable",
+            "note": "no real macro provider connected; no fabricated events returned",
+        }
+
     async def _search_news(self, inputs: Dict) -> Dict:
-        return {"articles": []}
+        return {
+            "articles": [],
+            "source": "unavailable",
+            "note": "no real news provider connected; no fabricated articles returned",
+        }
     
     async def _analyze_text(self, inputs: Dict) -> Dict:
         from erin.market_intel.macro import NLPProcessor
@@ -741,67 +753,94 @@ class ToolExecutor:
         
         return result
     
-    async def _execute_python(self, inputs: Dict) -> Dict:
-        """Execute Python code in sandbox."""
-        code = inputs["code"]
-        timeout = inputs.get("timeout", 30)
-        
-        # Create temp file
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
-            f.write(code)
-            temp_file = f.name
-        
-        try:
-            # Run with restricted environment
-            result = subprocess.run(
-                ['python3', temp_file],
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                env={**os.environ, 'PYTHONPATH': '/home/rezaahmadkhairuddin/ERIN/packages/market-intel/src'}
-            )
-            return {
-                "stdout": result.stdout,
-                "stderr": result.stderr,
-                "returncode": result.returncode
-            }
-        except subprocess.TimeoutExpired:
-            return {"error": "Execution timeout", "stdout": "", "stderr": "Timeout"}
-        except Exception as e:
-            return {"error": str(e), "stdout": "", "stderr": str(e)}
-        finally:
-            try:
-                os.unlink(temp_file)
-            except:
-                pass
-    
     async def _query_database(self, inputs: Dict) -> Dict:
+        """Read-only, single-SELECT query. No injection; no LIMIT injection."""
         from erin.data_infra.storage.sqlite import get_sqlite_storage
-        
-        sqlite = get_sqlite_storage()
+
         query = inputs["query"]
         params = inputs.get("params", ())
-        limit = inputs.get("limit", 1000)
-        
-        rows = sqlite.fetch_all(query + f" LIMIT {limit}", params)
+        try:
+            limit = int(inputs.get("limit", 1000))
+        except (TypeError, ValueError):
+            limit = 1000
+        if limit < 1 or limit > 100000:
+            limit = 1000
+
+        stripped = query.strip().rstrip(";").strip()
+        lowered = stripped.lower()
+        # Reject anything that is not a single read-only SELECT.
+        if not lowered.startswith("select"):
+            raise ValueError("only read-only SELECT queries are allowed")
+        if ";" in stripped:
+            raise ValueError("multiple statements are not allowed")
+        forbidden = (
+            " insert ", " update ", " delete ", " drop ", " alter ", " create ",
+            " replace ", " attach ", " detach ", " pragma ", " vacuum ", " reindex ",
+            " truncate ", " grant ", " revoke ", " exec ", " execute ", " union ",
+            "--", "/*", "*/", "xp_", " into ", " outfile", " load_file",
+        )
+        padded = f" {lowered} "
+        for bad in forbidden:
+            if bad in padded:
+                raise ValueError(f"forbidden token in query: {bad.strip()}")
+        if " union" in lowered or "union " in lowered:
+            raise ValueError("UNION is not allowed")
+
+        sqlite = get_sqlite_storage()
+        # No string formatting of `limit`; it is a validated int. `params` are bound.
+        safe_sql = f"{stripped} LIMIT {limit}"
+        rows = sqlite.fetch_all(safe_sql, params)
         return {"rows": [dict(r) for r in rows]}
     
     async def _http_request(self, inputs: Dict) -> Dict:
+        """SSRF-safe HTTP. http/https only; block private/metadata/loopback IPs."""
         import aiohttp
-        
+
         url = inputs["url"]
-        method = inputs.get("method", "GET")
+        method = inputs.get("method", "GET").upper()
         headers = inputs.get("headers", {})
         params = inputs.get("params", {})
         timeout = aiohttp.ClientTimeout(total=inputs.get("timeout", 30))
-        
+
+        if method not in ("GET", "POST"):
+            raise ValueError("only GET/POST are allowed")
+        self._assert_url_safe(url)
+
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.request(method, url, headers=headers, params=params) as resp:
+            async with session.request(method, url, headers=headers, params=params, allow_redirects=False) as resp:
                 return {
                     "status": resp.status,
                     "data": await resp.json() if resp.content_type == "application/json" else await resp.text(),
-                    "headers": dict(resp.headers)
+                    "headers": {k: v for k, v in resp.headers.items() if k.lower() not in ("set-cookie",)},
                 }
+
+    @staticmethod
+    def _assert_url_safe(url: str) -> None:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError("only http/https URLs are allowed")
+        if not parsed.hostname:
+            raise ValueError("URL has no hostname")
+        hostname = parsed.hostname.lower()
+        if hostname in ("localhost", "127.0.0.1", "::1", "0.0.0.0", "169.254.169.254"):
+            raise ValueError("loopback/metadata hosts are blocked")
+        try:
+            infos = socket.getaddrinfo(hostname, None)
+        except socket.gaierror as e:
+            raise ValueError(f"cannot resolve host: {hostname}") from e
+        for info in infos:
+            ip_str = info[4][0]
+            try:
+                ip = ipaddress.ip_address(ip_str.split("%")[0])
+            except ValueError:
+                continue
+            if (
+                ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_multicast or ip.is_reserved or ip.is_unspecified
+                or str(ip) == "169.254.169.254"
+            ):
+                raise ValueError(f"blocked IP address: {ip}")
+        # No `_http_request` to internal `_execute_python`/`_query_database` paths.
     
     def _store_audit(self, call: ToolCall):
         """Store audit record."""
@@ -836,11 +875,15 @@ class ApprovalManager:
         return call.id
     
     def approve(self, call_id: str, approver_id: str) -> bool:
-        """Approve a pending tool call."""
+        """Approve a pending tool call. Approver present + no self-approval."""
         call = self._pending.get(call_id)
         if not call or call.status != "PENDING_APPROVAL":
             return False
-        
+        if not approver_id or not approver_id.strip():
+            return False  # no anonymous approval
+        if approver_id == call.user_id:
+            return False  # cannot approve own request
+
         call.approval_id = approver_id
         call.status = "APPROVED"
         

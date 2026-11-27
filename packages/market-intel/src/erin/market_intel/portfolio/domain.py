@@ -381,9 +381,13 @@ class Portfolio:
         pos = self.positions[transaction.figi]
         pos.add_quantity(transaction.quantity, transaction.price, transaction.side)
         
-        # Update cash
+        # Update cash. BUY consumes cash (gross + costs); SELL receives cash
+        # (gross - costs). Costs applied once. No FX conversion here.
         cash = self.get_cash(transaction.price_currency)
-        cash.amount += transaction.net_amount
+        if transaction.side == TransactionSide.BUY:
+            cash.amount -= transaction.net_amount
+        else:
+            cash.amount += transaction.net_amount
         
         # Update order if linked
         if transaction.order_id and transaction.order_id in self.orders:

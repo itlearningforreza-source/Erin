@@ -181,12 +181,13 @@ class DCFEngine:
             })
             pv_fcf_list.append(pv_fcf)
         
-        # Terminal value
-        terminal_fcf = fcf_projections[-1]["fcf"] * (Decimal('1') + inputs.terminal_growth)
-        
+        # Terminal value. `calculate_terminal_value_gordon` applies `(1 + g)`
+        # once internally; do NOT pre-multiply here (avoid double growth).
+        terminal_last_fcf = fcf_projections[-1]["fcf"]
+
         if inputs.terminal_method == "gordon":
             terminal_value = self.calculate_terminal_value_gordon(
-                terminal_fcf, inputs.wacc, inputs.terminal_growth
+                terminal_last_fcf, inputs.wacc, inputs.terminal_growth
             )
         else:
             # Need EBITDA for exit multiple
@@ -206,12 +207,10 @@ class DCFEngine:
         pv_explicit_fcf = sum(pv_fcf_list)
         enterprise_value = pv_explicit_fcf + pv_terminal
         
-        # Equity value. CONVENTION (must be consistent with caller):
-        # `net_debt` = total_debt - cash. If `net_debt` already nets cash, do
-        # NOT also add `cash` (see known limitation TF-009: currently both
-        # `net_debt` and `cash` are provided; caller must set them consistently
-        # to avoid double-counting cash).
-        equity_value = enterprise_value - inputs.net_debt + inputs.cash
+        # Equity value. CONVENTION: `net_debt` = total_debt - cash.
+        # `EV - net_debt`; do NOT also add `cash` (no double-counting cash).
+        # `DCFInputs.cash` is retained for caller reference only; not added.
+        equity_value = enterprise_value - inputs.net_debt
         value_per_share = equity_value / inputs.shares_outstanding if inputs.shares_outstanding > 0 else Decimal('0')
         
         return DCFOutputs(
@@ -223,7 +222,7 @@ class DCFEngine:
             terminal_value=terminal_value,
             wacc=inputs.wacc,
             terminal_growth=inputs.terminal_growth,
-            terminal_year_fcf=terminal_fcf,
+            terminal_year_fcf=terminal_last_fcf,
             fcf_projections=fcf_projections,
             pv_fcf_breakdown=pv_fcf_list
         )

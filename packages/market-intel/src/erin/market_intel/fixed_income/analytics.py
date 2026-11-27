@@ -257,16 +257,18 @@ class BondPricer:
         """Calculate yield from price using root finding."""
         from scipy.optimize import brentq
         
+        # Honor `clean`: solve against clean price when clean=True, else dirty.
+        # Do NOT shadow the `clean` flag; do NOT silently return 0 on failure.
         def price_diff(y):
-            dirty, clean = self.price_from_yield(bond, Decimal(str(y)), settlement_date, clean)
-            target = price if clean else price
-            return float(clean - target)
-        
+            dirty, clean_px = self.price_from_yield(bond, Decimal(str(y)), settlement_date, clean)
+            priced = clean_px if clean else dirty
+            return float(priced - price)
+
         try:
             y = brentq(price_diff, -0.5, 5.0)
             return Decimal(str(y))
-        except ValueError:
-            return Decimal('0')
+        except ValueError as e:
+            raise ValueError(f"yield_from_price: no root found (clean={clean})") from e
     
     def _generate_cash_flows(self, bond: Bond, settlement_date: date) -> List:
         """Generate bond cash flows after settlement."""
@@ -471,12 +473,12 @@ class YieldCurveBuilder:
     
     def build(
         self,
-        method: YieldCurveMethod = YieldCurveMethod.NELSON_SIEGEL,
+        method: YieldCurveMethod = YieldCurveMethod.LINEAR,
         settlement_date: date = None
     ) -> Dict[int, Decimal]:
-        """Build yield curve using specified method."""
+        """Build yield curve using specified method. No dummy/fabricated curve."""
         settlement_date = settlement_date or date.today()
-        
+
         if method == YieldCurveMethod.NELSON_SIEGEL:
             return self._build_nelson_siegel(settlement_date)
         elif method == YieldCurveMethod.SVENSSON:
@@ -485,51 +487,106 @@ class YieldCurveBuilder:
             return self._build_cubic_spline(settlement_date)
         else:
             return self._build_linear(settlement_date)
-    
+
+    def _zero_points(self, settlement_date: date):
+        """Collect (tenor_years, rate) points from provided instruments. No invented data."""
+        pts = []
+        for ins in self.instruments:
+            t = ins.get('type')
+            try:
+                if t == 'DEPOSIT':
+                    tenor = Decimal(ins['tenor_days']) / Decimal(365)
+                    rate = Decimal(str(ins['rate']))
+                elif t == 'FRA':
+                    tenor = Decimal(ins['end_days']) / Decimal(365)
+                    rate = Decimal(str(ins['rate']))
+                elif t == 'SWAP':
+                    tenor = Decimal(ins['tenor_years'])
+                    rate = Decimal(str(ins['rate']))
+                elif t == 'BOND':
+                    # Full bond bootstrapping not implemented; do not fabricate.
+                    continue
+                else:
+                    continue
+            except (KeyError, TypeError, ValueError):
+                continue
+            if tenor > 0:
+                pts.append((tenor, rate))
+        pts.sort(key=lambda p: p[0])
+        return pts
+
     def _build_nelson_siegel(self, settlement_date: date) -> Dict[int, Decimal]:
-        """Nelson-Siegel model: r(t) = b0 + b1*(1-e^(-t/tau))/(t/tau) + b2*((1-e^(-t/tau))/(t/tau) - e^(-t/tau))"""
-        # Simplified - would use optimization in practice
-        # Return dummy curve
-        curve = {}
-        for tenor in [1, 2, 3, 5, 7, 10, 20, 30]:
-            curve[tenor] = Decimal('0.04') + Decimal(str(tenor)) * Decimal('0.002')
-        return curve
-    
+        """Nelson-Siegel fitting is not implemented. No dummy curve."""
+        raise NotImplementedError(
+            "Nelson-Siegel curve fitting is not implemented; no fabricated curve. "
+            "Use YieldCurveMethod.LINEAR with real instruments."
+        )
+
     def _build_svensson(self, settlement_date: date) -> Dict[int, Decimal]:
-        """Svensson extension of Nelson-Siegel."""
-        curve = {}
-        for tenor in [1, 2, 3, 5, 7, 10, 20, 30]:
-            curve[tenor] = Decimal('0.04') + Decimal(str(tenor)) * Decimal('0.002')
-        return curve
-    
+        """Svensson fitting is not implemented. No dummy curve."""
+        raise NotImplementedError(
+            "Svensson curve fitting is not implemented; no fabricated curve. "
+            "Use YieldCurveMethod.LINEAR with real instruments."
+        )
+
     def _build_cubic_spline(self, settlement_date: date) -> Dict[int, Decimal]:
-        """Cubic spline interpolation."""
-        curve = {}
-        for tenor in [1, 2, 3, 5, 7, 10, 20, 30]:
-            curve[tenor] = Decimal('0.04') + Decimal(str(tenor)) * Decimal('0.002')
-        return curve
-    
+        """Cubic-spline curve construction is not implemented. No dummy curve."""
+        raise NotImplementedError(
+            "cubic-spline curve construction is not implemented; no fabricated curve. "
+            "Use YieldCurveMethod.LINEAR with real instruments."
+        )
+
     def _build_linear(self, settlement_date: date) -> Dict[int, Decimal]:
-        """Linear interpolation."""
+        """Linear interpolation on provided instrument rates. No `0.04+0.002t` dummy.
+
+        NOTE: this linearly interpolates *provided* rates; it is not full
+        par→zero bootstrapping. Requires real instruments; empty→raise.
+        """
+        pts = self._zero_points(settlement_date)
+        if not pts:
+            raise ValueError(
+                "no usable instruments; cannot build curve. No dummy/fabricated curve."
+            )
         curve = {}
         for tenor in [1, 2, 3, 5, 7, 10, 20, 30]:
-            curve[tenor] = Decimal('0.04') + Decimal(str(tenor)) * Decimal('0.002')
+            curve[tenor] = self._interp(pts, Decimal(tenor))
         return curve
-    
+
+    @staticmethod
+    def _interp(pts, x: Decimal) -> Decimal:
+        if len(pts) == 1:
+            return pts[0][1]
+        if x <= pts[0][0]:
+            return pts[0][1]
+        if x >= pts[-1][0]:
+            return pts[-1][1]
+        for i in range(len(pts) - 1):
+            x0, y0 = pts[i]
+            x1, y1 = pts[i + 1]
+            if x0 <= x <= x1:
+                if x1 == x0:
+                    return y0
+                frac = (x - x0) / (x1 - x0)
+                return y0 + (y1 - y0) * frac
+        return pts[-1][1]
+
     def get_zero_rates(self, curve: Dict[int, Decimal], tenors: List[int]) -> Dict[int, Decimal]:
-        """Extract zero rates from par curve (bootstrapping)."""
-        # Simplified - in practice would do full bootstrapping
-        return curve
-    
+        """Extract zero rates at `tenors` via linear interpolation. Not full bootstrapping."""
+        pts = sorted((Decimal(k), Decimal(str(v))) for k, v in curve.items())
+        if not pts:
+            raise ValueError("empty curve; cannot extract zero rates")
+        return {t: self._interp(pts, Decimal(t)) for t in tenors}
+
     def get_forward_rates(self, curve: Dict[int, Decimal], tenor1: int, tenor2: int) -> Decimal:
-        """Calculate forward rate between two tenors."""
-        r1 = curve.get(tenor1, Decimal('0'))
-        r2 = curve.get(tenor2, Decimal('0'))
-        
-        if tenor2 > tenor1:
-            forward = ((Decimal('1') + r2) ** tenor2 / (Decimal('1') + r1) ** tenor1) ** (Decimal('1') / (tenor2 - tenor1)) - Decimal('1')
-            return forward
-        return Decimal('0')
+        """Calculate forward rate between two tenors. No default-0; no fabricated."""
+        if tenor2 <= tenor1:
+            raise ValueError("tenor2 must be > tenor1")
+        if tenor1 not in curve or tenor2 not in curve:
+            raise KeyError("tenor not in curve; no fabricated 0")
+        r1 = Decimal(str(curve[tenor1]))
+        r2 = Decimal(str(curve[tenor2]))
+        forward = ((Decimal('1') + r2) ** tenor2 / (Decimal('1') + r1) ** tenor1) ** (Decimal('1') / (tenor2 - tenor1)) - Decimal('1')
+        return forward
 
 
 def create_bond_pricer() -> BondPricer:

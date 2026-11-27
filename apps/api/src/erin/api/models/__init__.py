@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, EmailStr, validator
+from pydantic import BaseModel, ConfigDict, Field, EmailStr, validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime, date
 from decimal import Decimal
@@ -51,8 +51,7 @@ class InstrumentResponse(InstrumentBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class Quote(BaseModel):
     symbol: str
@@ -115,8 +114,7 @@ class UserResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class MFASetup(BaseModel):
     secret: str
@@ -166,8 +164,7 @@ class CompanyResponse(CompanyBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class FinancialStatementBase(BaseModel):
     company_id: str
@@ -187,8 +184,7 @@ class FinancialStatementResponse(FinancialStatementBase):
     id: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class FinancialRatio(BaseModel):
     company_id: str
@@ -219,8 +215,7 @@ class ValuationModelResponse(ValuationModelBase):
     created_at: datetime
     created_by: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class ValuationRunRequest(BaseModel):
     model_id: str
@@ -274,8 +269,7 @@ class PortfolioResponse(PortfolioBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class TransactionBase(BaseModel):
     figi: str
@@ -297,8 +291,7 @@ class TransactionResponse(TransactionBase):
     portfolio_id: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 # Risk models
 class VaRMethod(str, Enum):
@@ -321,8 +314,7 @@ class VaRModelResponse(VaRModelBase):
     is_active: bool = True
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 class VaRResult(BaseModel):
     id: str
@@ -340,8 +332,7 @@ class VaRResult(BaseModel):
     computation_time_ms: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 # Fixed Income models
 class BondBase(BaseModel):
@@ -433,8 +424,7 @@ class NotebookResponse(BaseModel):
     updated_at: datetime
     last_executed_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
 # AI models
 class RAGQuery(BaseModel):

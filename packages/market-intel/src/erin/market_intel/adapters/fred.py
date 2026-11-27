@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+
+import pandas as pd
 from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional, List, Dict, Any, AsyncIterator, TYPE_CHECKING

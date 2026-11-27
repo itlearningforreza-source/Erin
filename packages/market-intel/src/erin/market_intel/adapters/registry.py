@@ -80,8 +80,8 @@ class ProviderRegistry:
         return list(self._providers.keys())
     
     def get_enabled_providers(self) -> List['MarketDataProvider']:
-        """Get all enabled providers."""
-        return [p for p in self._providers.values() if p.requires_api_key() is not False]
+        """Get providers that can run (do not require an API key, or have one)."""
+        return [p for p in self._providers.values() if not p.requires_api_key()]
     
     async def initialize_all(self):
         """Initialize all configured providers."""
@@ -124,7 +124,8 @@ class ProviderRegistry:
             return True
         return False
     
-    def get_default(self) -> Optional[str]:
+    def get_default_provider(self) -> Optional[str]:
+        """Return the default provider id. (Previously a second `get_default`.)"""
         return self._default_provider
     
     async def health_check_all(self) -> Dict[str, bool]:

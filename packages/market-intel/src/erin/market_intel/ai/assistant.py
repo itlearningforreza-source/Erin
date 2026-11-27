@@ -248,7 +248,7 @@ class AIAssistant:
             return await self.tool_executor.execute(
                 "run_backtest",
                 {"strategy": strategy, "symbols": symbols},
-                "assistant", "assistant"
+                "assistant", "assistant", role="researcher"
             )
         return {"error": "Tools not enabled"}
     
@@ -258,7 +258,7 @@ class AIAssistant:
             return await self.tool_executor.execute(
                 "optimize_portfolio",
                 {"symbols": symbols, "method": method},
-                "assistant", "assistant"
+                "assistant", "assistant", role="researcher"
             )
         return {"error": "Tools not enabled"}
     

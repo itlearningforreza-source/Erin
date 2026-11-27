@@ -67,10 +67,15 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db = Depends(get
         user = cursor.fetchone()
         if user is None:
             raise credentials_exception
-        # `get_current_user` now enforces `is_active` (previously only the
-        # separate `get_current_active_user` checked it; `admin` used
-        # `get_current_user` directly).
+        # `get_current_user` enforces `is_active`.
         if not user["is_active"]:
+            raise credentials_exception
+        # Revocation: `token_version` must match (`logout` increments it).
+        try:
+            token_version = int(payload.get("token_version", 0))
+        except (TypeError, ValueError):
+            token_version = 0
+        if token_version != int(user["token_version"] or 0):
             raise credentials_exception
     return user
 
@@ -79,6 +84,19 @@ async def get_current_active_user(current_user = Depends(get_current_user)):
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
 
+def _validate_password_strength(password: str) -> None:
+    """Enforce PASSWORD_* policy."""
+    if len(password) < settings.PASSWORD_MIN_LENGTH:
+        raise HTTPException(status_code=400, detail=f"Password must be at least {settings.PASSWORD_MIN_LENGTH} characters")
+    if settings.PASSWORD_REQUIRE_UPPERCASE and not any(c.isupper() for c in password):
+        raise HTTPException(status_code=400, detail="Password must contain an uppercase letter")
+    if settings.PASSWORD_REQUIRE_LOWERCASE and not any(c.islower() for c in password):
+        raise HTTPException(status_code=400, detail="Password must contain a lowercase letter")
+    if settings.PASSWORD_REQUIRE_NUMBERS and not any(c.isdigit() for c in password):
+        raise HTTPException(status_code=400, detail="Password must contain a number")
+    if settings.PASSWORD_REQUIRE_SYMBOLS and not any(not c.isalnum() for c in password):
+        raise HTTPException(status_code=400, detail="Password must contain a symbol")
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(user: UserCreate, db = Depends(get_sqlite_db)):
     with sqlite_transaction() as conn:
@@ -86,49 +104,74 @@ async def register(user: UserCreate, db = Depends(get_sqlite_db)):
         if cursor.fetchone():
             raise HTTPException(status_code=400, detail="Username or email already registered")
         
+        _validate_password_strength(user.password)
         hashed_password = get_password_hash(user.password)
         user_id = secrets.token_urlsafe(16)
         roles = '["VIEWER"]'
         now = datetime.utcnow()
         
         conn.execute(
-            """INSERT INTO users (id, username, email, password_hash, roles, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (user_id, user.username, user.email, hashed_password, roles, now, now)
+            """INSERT INTO users (id, username, email, password_hash, roles, is_active, token_version, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (user_id, user.username, user.email, hashed_password, roles, 1, 0, now, now)
         )
         
         cursor = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,))
         user_row = cursor.fetchone()
         return UserResponse(**dict(user_row))
 
+_MAX_FAILED_LOGINS = 5
+_LOCKOUT_MINUTES = 15
+
 @router.post("/login", response_model=Token)
 async def login(form_data: UserLogin, db = Depends(get_sqlite_db)):
     with sqlite_transaction() as conn:
         cursor = conn.execute("SELECT * FROM users WHERE username = ?", (form_data.username,))
         user = cursor.fetchone()
+
+        # Account lockout check
+        if user and user["locked_until"] and datetime.utcnow() < datetime.fromisoformat(str(user["locked_until"])):
+            raise HTTPException(status_code=403, detail="Account temporarily locked")
+
         if not user or not verify_password(form_data.password, user["password_hash"]):
+            # Failed attempt: increment counter; lock after N failures
+            if user:
+                failed = (user["failed_login_attempts"] or 0) + 1
+                locked_until = None
+                if failed >= _MAX_FAILED_LOGINS:
+                    locked_until = (datetime.utcnow() + timedelta(minutes=_LOCKOUT_MINUTES)).isoformat()
+                conn.execute(
+                    "UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?",
+                    (failed, locked_until, user["id"])
+                )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Incorrect username or password",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        
-        if user["locked_until"] and datetime.utcnow() < datetime.fromisoformat(user["locked_until"]):
-            raise HTTPException(status_code=403, detail="Account temporarily locked")
-        
-        # Check MFA if enabled
-        if user["mfa_enabled"] and not form_data.mfa_code:
-            raise HTTPException(status_code=400, detail="MFA code required")
-        
+
+        if not user["is_active"]:
+            raise HTTPException(status_code=403, detail="Account inactive")
+
+        # MFA verified on login when enabled
+        if user["mfa_enabled"]:
+            if not form_data.mfa_code:
+                raise HTTPException(status_code=400, detail="MFA code required")
+            import pyotp
+            if not user["mfa_secret"] or not pyotp.TOTP(user["mfa_secret"]).verify(form_data.mfa_code):
+                raise HTTPException(status_code=401, detail="Invalid MFA code")
+
+        token_version = int(user["token_version"] or 0)
+
         # Reset failed attempts on success
         conn.execute(
             "UPDATE users SET failed_login_attempts = 0, last_login = ?, locked_until = NULL WHERE id = ?",
             (datetime.utcnow(), user["id"])
         )
-        
-        access_token = create_access_token(data={"sub": user["username"]})
-        refresh_token = create_refresh_token(data={"sub": user["username"]})
-        
+
+        access_token = create_access_token(data={"sub": user["username"], "token_version": token_version})
+        refresh_token = create_refresh_token(data={"sub": user["username"], "token_version": token_version})
+
         return Token(
             access_token=access_token,
             refresh_token=refresh_token,
@@ -152,9 +195,14 @@ async def refresh_token(refresh_token: str):
             user = cursor.fetchone()
             if not user:
                 raise HTTPException(status_code=401, detail="User not found")
-        
-        access_token = create_access_token(data={"sub": username})
-        new_refresh_token = create_refresh_token(data={"sub": username})
+                if not user["is_active"]:
+                    raise HTTPException(status_code=401, detail="Account inactive")
+                token_version = int(user["token_version"] or 0)
+                if int(payload.get("token_version", 0)) != token_version:
+                    raise HTTPException(status_code=401, detail="Token revoked")
+
+        access_token = create_access_token(data={"sub": username, "token_version": token_version})
+        new_refresh_token = create_refresh_token(data={"sub": username, "token_version": token_version})
         
         return Token(
             access_token=access_token,
@@ -167,7 +215,10 @@ async def refresh_token(refresh_token: str):
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
 @router.post("/logout")
-async def logout(current_user = Depends(get_current_active_user)):
+async def logout(current_user = Depends(get_current_active_user), db = Depends(get_sqlite_db)):
+    # Revocation: bump token_version so previously issued tokens are invalid.
+    with sqlite_transaction() as conn:
+        conn.execute("UPDATE users SET token_version = token_version + 1 WHERE id = ?", (current_user["id"],))
     return {"message": "Successfully logged out"}
 
 @router.get("/me", response_model=UserResponse)
@@ -207,9 +258,10 @@ async def change_password(change: PasswordChange, current_user = Depends(get_cur
     
     if change.new_password != change.confirm_password:
         raise HTTPException(status_code=400, detail="Passwords do not match")
-    
+
+    _validate_password_strength(change.new_password)
     hashed = get_password_hash(change.new_password)
     with sqlite_transaction() as conn:
-        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hashed, current_user["id"]))
+        conn.execute("UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?", (hashed, current_user["id"]))
     return {"message": "Password changed successfully"}
 

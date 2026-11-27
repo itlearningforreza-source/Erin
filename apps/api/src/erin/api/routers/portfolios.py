@@ -215,9 +215,9 @@ async def add_transaction(
         trans_id = secrets.token_urlsafe(16)
         now = datetime.utcnow()
         conn.execute(
-            """INSERT INTO transactions (id, portfolio_id, figi, side, quantity, price, price_currency, 
+            """INSERT INTO transactions (id, portfolio_id, figi, side, quantity, price, price_currency,
                fees, fees_currency, slippage, slippage_currency, executed_at, status, broker, order_id, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (trans_id, portfolio_id, transaction.figi, transaction.side, transaction.quantity,
              transaction.price, transaction.price_currency, transaction.fees, transaction.fees_currency,
              transaction.slippage, transaction.slippage_currency, transaction.executed_at,
