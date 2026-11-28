@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -34,6 +35,7 @@ export default defineConfig({
     },
     chunkSizeWarningLimit: 1000,
   },
+  test: { environment: 'happy-dom' },
   server: {
     port: 1420,
     strictPort: true,

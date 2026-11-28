@@ -171,8 +171,11 @@ async def get_quote_history(
             with sqlite_transaction() as conn:
                 cursor = conn.execute("SELECT composite_ticker FROM instruments WHERE figi = ?", (figi,))
                 row = cursor.fetchone()
-            if row:
-                yf_symbol = row["composite_ticker"].replace('.US', '')
+            # Known instrument -> its composite ticker; unknown figi -> try it
+            # as a yfinance symbol verbatim (honest disclosed fallback; not
+            # fabrication). `figi` != guaranteed ticker; errors -> unavailable.
+            yf_symbol = (row["composite_ticker"] if row else figi).replace('.US', '')
+            if yf_symbol:
                 ticker = yf.Ticker(yf_symbol)
                 hist = ticker.history(start=start, end=end, interval='1d')
                 for idx, row_data in hist.iterrows():

@@ -62,7 +62,7 @@ export function WatchlistPanel() {
       });
 
       setItems(newItems);
-    } catch (err) {
+    } catch {
       setError('Failed to load watchlist');
     } finally {
       setLoading(false);

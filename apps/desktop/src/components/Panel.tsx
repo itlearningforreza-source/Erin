@@ -70,7 +70,7 @@ export function Panel({ panel, isActive }: PanelProps) {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, isResizing, panel.id, panel.position.x, panel.position.y, panel.minW, panel.minH]);
+  }, [isDragging, isResizing, panel.id, panel.position.x, panel.position.y, panel.minW, panel.minH, movePanel, resizePanel]);
 
   const style: React.CSSProperties = {
     gridColumnStart: panel.position.x + 1,
@@ -143,11 +143,14 @@ export function Panel({ panel, isActive }: PanelProps) {
 
 import { WatchlistPanel } from './WatchlistPanel';
 import { ScreenerPanel } from './ScreenerPanel';
+import { ChartPanel } from './ChartPanel';
 
 function renderPanelContent(panel: PanelConfig) {
   switch (panel.type) {
     case 'watchlist':
       return <WatchlistPanel />;
+    case 'chart':
+      return <ChartPanel />;
     case 'screener':
       return <ScreenerPanel />;
     case 'news':
