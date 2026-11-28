@@ -779,6 +779,25 @@ class ToolExecutor:
         if " union" in lowered or "union " in lowered:
             raise ValueError("UNION is not allowed")
 
+        # Table allowlist: only queryable analytics/market tables. Never
+        # expose identity/secret tables (users, roles, tool_calls, schema_version,
+        # sqlite_master, ...). Honest rejection, not silent.
+        ALLOWED_TABLES = {
+            "instruments", "instrument_aliases", "quotes", "adjusted_quotes",
+            "raw_quotes", "normalized_quotes", "bonds", "yield_curves",
+            "companies", "financial_statements", "macro_observations",
+            "watchlists", "daily_returns", "daily_news_sentiment",
+        }
+        # crude FROM/JOIN target extraction (read-only SELECT already enforced)
+        import re
+        targets = re.findall(r"\b(?:from|join)\s+([a-zA-Z0-9_\.]+)", lowered)
+        for t in targets:
+            table = t.split(".")[-1]
+            if table not in ALLOWED_TABLES:
+                raise ValueError(f"table not in read allowlist: {table}")
+            if table.startswith("sqlite_") or table in ("users", "roles", "tool_calls", "schema_version"):
+                raise ValueError(f"forbidden table: {table}")
+
         sqlite = get_sqlite_storage()
         # No string formatting of `limit`; it is a validated int. `params` are bound.
         safe_sql = f"{stripped} LIMIT {limit}"

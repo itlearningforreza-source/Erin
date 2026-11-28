@@ -22,7 +22,7 @@ FastAPI app  apps/api  (erin.api.main:app)  ── auth, routers
 
 ## Runtime boundaries
 
-- **apps/api** is the only networked service. `middleware/` + `services/` are empty; routers contain logic.
+- **apps/api** is the only networked service. `middleware/` has `RateLimitMiddleware`; `services/` empty; routers contain logic.
 - **`apps/desktop`** pure client; no business logic in Rust; Tauri shell only. No `pages/`.
 - **Domain packages** are libraries; **only `erin.market_intel.valuation.engine.DCFEngine` is currently wired** (`POST /api/v1/valuation/dcf`). Others are independently usable + tested but not exposed via `apps/api`. `apps.api` now depends on `erin-market_intel` (+ `erin-data-core`, `erin-data-infra`, `erin-ai-intelligence` installed; `tests/conftest` adds src roots regardless).
 - **Data providers** live in `erin.market_intel.adapters` + `erin.data_core.connectors`, **but `apps/api` calls `yfinance` directly**; no live IDX feed; external **OpenBB** optional separate process (`backends.json`, not started).
@@ -42,4 +42,4 @@ FastAPI app  apps/api  (erin.api.main:app)  ── auth, routers
 ## Cross-cutting
 
 - Config `erin.api.core.config.Settings` (+`.env`); `SECRET_KEY` hardened.
-- No rate limiting; no full audit; no metrics endpoint (`/health` trivial). `MAX_*` read not enforced.
+- Rate-limit `429`; no full audit; no metrics; `/health` readiness + `/health/live`. `MAX_*` read not enforced.

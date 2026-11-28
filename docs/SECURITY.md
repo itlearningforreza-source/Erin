@@ -14,11 +14,11 @@
 
 ## Residual risks (not resolved; honest)
 
-- **No rate limiting** (`RATE_LIMIT_*` read, not middleware). 
+- **In-process `RateLimitMiddleware` added** (`RATE_LIMIT_*`, `429`); **not a distributed gateway; multi-replica needs gateway.** 
 - **No lockout; no MFA-on-login verify; no token revocation / `token_version` use; no session store; no refresh hardening.** 
 - **No full audit log; no observability/metrics; no security test suite.** 
 - **`schema_version`/migrations no restore proof; no encryption at rest; no TLS in app** (use reverse proxy + HTTPS). `0.0.0.0`. 
-- **`_query_database` (not app-wired) no table allowlist; can `SELECT users`.** Don't expose. 
+- **`_query_database` now table-allowlisted; not app-wired; don't expose.** 
 - **`LIKE %..%` no escaping; nested `sqlite_transaction`; shared conn `check_same_thread=False`.** 
 - **No `pip-audit`/`bandit`/`semgrep`/`gitleaks`/`mypy`/`ruff` clean gate; CI `ci.yml` not proven green.** 
 - **AI/untrusted docs:** no LLM app-wired; **must not** expose `_query_database`/`_http_request`/`_execute_python`; no sandboxed tool allowlist. 
@@ -27,7 +27,7 @@
 
 ## Recommended before public production (not done)
 
-Rate-limit; lockout; revocation; `token_version`; full audit; scanning gate; TLS; encryption-at-rest; secrets vault; table allowlist; sandboxed tools; backup+restore; `pip-audit`/`bandit`/`semgrep`/`gitleaks`. 
+Lockout; MFA; revocation; `token_version`; full audit; scanning gate; TLS; encryption-at-rest; secrets vault; sandboxed tools; **distributed rate-limit; restore production; `pip-audit`/`bandit`/`semgrep`/`gitleaks`.** (rate-limit + `_query_database` allowlist + SQLite restore test added; not complete.) 
 
 ## Reporting vulnerabilities
 

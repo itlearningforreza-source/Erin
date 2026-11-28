@@ -44,7 +44,7 @@ ERIN helps you **search instruments, inspect company/bond data, view delayed pri
 ## 5. Architecture (actual)
 
 - **Frontend:** React 18 + Tauri 2 + Vite + TS + Radix + TanStack Query + lightweight-charts. `apps/desktop`. No business logic in Rust. `pages/` empty. No `VITE_API_BASE_URL` default → `/api/v1`. 
-- **Backend:** Python 3.12 FastAPI `apps/api` (`erin.api`). `middleware/`/`services/` empty; routers. OAuth2. `schema_version` migrations. **Single process.** 
+- **Backend:** Python 3.12 FastAPI `apps/api` (`erin.api`). `middleware/` rate-limit; `services/` empty; routers. OAuth2. `schema_version` migrations. **Single process.** 
 - **Domains:** `erin.*` PEP-420 namespace packages; **substantive:** `erin.market_intel`,`erin.data_core`,`erin.data_infra`,`erin.ai_intelligence`,`erin.core`; **empty scaffolding:** `derivatives`,`fixed-income`,`quant-core`,`quant-finance`,`macro-intel`,`news-intel`,`portfolio-risk`,`governance`,`shared-types`,`ai-core`,`ui-core`,`workspace`. Only `POST /dcf` wires `erin.market_intel`; apps/api can import it. 
 - **Data providers:** `erin.market_intel.adapters`(yfinance/openbb/fred/alpha_vantage/sec_edgar) + `erin.data_core.connectors`; **apps/api uses `yfinance` directly**; optional external **OpenBB**. **No licensed IDX.** 
 - **Database:** **SQLite** `~/.erin/data/erin.db` (WAL/FK, `expanduser`); **DuckDB** `~/.erin/data/erin_analytics.duckdb`; `raw/normalized/adjusted_quotes`; Parquet; optional LanceDB. **Not PostgreSQL.** `docker-compose` offers **unused Redis**. 
@@ -92,7 +92,7 @@ uv run uvicorn erin.api.main:app --host 127.0.0.1 --port 8000
 # or: .venv/bin/python -m uvicorn erin.api.main:app --host 127.0.0.1 --port 8000
 # `apps.api.main` runs uvicorn :8000 (reload) if executed as __main__
 ```
-- API docs `http://127.0.0.1:8000/api/docs`. `GET /health` → `{"status":"healthy","version":"0.1.0"}` (trivial; **not** DB/provider probe). 
+- API docs `http://127.0.0.1:8000/api/docs`. `GET /health` readiness (app+SQLite+`schema_version`; no provider); `GET /health/live`. 
 - **DB init** `init_db()` on lifespan; **idempotent; versioned; no destructive;** no separate `alembic upgrade` required for baseline (we don't require it). 
 - **Restart** safe; SQLite WAL; **no corruption guarantee for concurrent multi-writer; not PG.**
 
