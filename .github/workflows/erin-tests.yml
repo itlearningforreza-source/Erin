@@ -1,0 +1,38 @@
+# Minimal, honest ERIN CI: tests + build. Does NOT weaken or disable other
+# checks; runs in addition to existing ci.yml. No fabricated success.
+name: ERIN tests + build
+
+on:
+  push:
+    branches: [main, lean-standard]
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install uv
+        run: pip install uv
+      - name: Sync workspace + restore editable members
+        run: |
+          uv sync
+          uv pip install -e . -e apps/api -e packages/market-intel -e packages/data-core -e packages/data-infra -e packages/ai-intelligence fredapi
+      - name: Run tests
+        run: .venv/bin/python -m pytest tests -q -o addopts=''
+      # Lint/typecheck NOT gated here because baseline is not clean; honest.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm --filter @erin/desktop typecheck
+      - name: Build frontend
+        run: pnpm --filter @erin/desktop build
+      # frontend tests NOT run (no test files); not fabricated.

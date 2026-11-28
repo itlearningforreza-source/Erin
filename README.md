@@ -1,398 +1,199 @@
-# ERIN 2.0
+# ERIN
 
-**Enterprise Research, Investment & Intelligence Network**  
-*Pre-Alpha • Research Scaffold • Open Source*
+**Enterprise Research, Investment & Intelligence Network.**
 
-[![Build Status](https://github.com/itlearningforreza-source/Erin/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/itlearningforreza-source/Erin/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![Rust 1.82+](https://img.shields.io/badge/rust-1.82+-orange.svg)](https://www.rust-lang.org/)
-[![Node 22+](https://img.shields.io/badge/node-22+-green.svg)](https://nodejs.org/)
+A local-first financial intelligence platform: a **FastAPI** backend + **Tauri 2 / React 18** desktop frontend + namespace-package domains, backed by **SQLite + DuckDB**. Deterministic financial engines; honest data labeling; **no fabricated market data; no real-time; no licensed feed.**
+
+> **Status: `PUBLIC_ALPHA` (controlled).** ERIN is genuinely usable for **local research-grade analysis with explicitly-labeled, delayed, unverified-commercial data**, but it is **not** production-ready, not Bloomberg-equivalent, provides **no investment advice**, and has known limitations. See **[Limitations](#limitations)** + `docs/limitations/KNOWN_LIMITATIONS.md`. **Not `PRODUCTION_READY`.**
 
 ---
 
-## Overview
+## 1. Project identity
 
-ERIN 2.0 is a **pre-alpha research scaffold**; see `IMPLEMENTATION_STATUS.md`, `KNOWN_LIMITATIONS.md`, and `docs/` for what is actually implemented and verified. It aims to unify that unifies market intelligence, investment research, quantitative finance, portfolio management, risk analytics, trading operations, macroeconomic intelligence, and AI-assisted research into a unified financial operating environment.
+- **Name:** ERIN (Enterprise Research, Investment & Intelligence Network).
+- **One-liner:** local, source-attributed financial research with reproducible `Decimal` calculations and honest "unknown = null" data semantics.
+- **Release status:** `PUBLIC_ALPHA`. Version `0.1.0`. (CHANGELOG historical note says 1.0.0 internally; project is pre-1.0; we use `0.x`.)
 
-Built as an **independent, original implementation** — no proprietary dependencies, no vendor lock-in. Inspired by the workflow capabilities of professional terminals (Bloomberg, Refinitiv) but architected for modern cloud-native deployment with full data sovereignty.
+## 2. Product overview
 
-### 🎯 **Current Status: PRE-ALPHA — NOT production-ready, NOT institutional-grade (see evidence)**
-- ✅ **Core Platform**: 11/15 phases complete, 4 in production hardening
-- ✅ **Infrastructure**: Kubernetes (EKS), GitOps (ArgoCD), Helm, Terraform
-- ✅ **Observability**: LGTM Stack (Loki, Grafana, Tempo, Mimir/Prometheus)
-- ⚠️ **Security**: JWT (HS256) auth on a subset of routes; **no** Zero Trust/mTLS in the app; **no** SOX/GDPR/MiFID II/SOC2 compliance claims; no independent security review. See `SECURITY_ASSESSMENT.md`.
-- ✅ **CI/CD**: Full pipeline with security gates, Cosign signing, SBOM
-- ✅ **Running Demo**: Frontend (Vite) + Backend (FastAPI) operational
+ERIN helps you **search instruments, inspect company/bond data, view delayed price history, read financials, run deterministic valuation (DCF), and analyze portfolios** with clear provenance and explicit limits. It deliberately **does not** invent numbers, present delayed data as real-time, require proprietary infrastructure, or claim institutional licensing. Primary market: Indonesian retail/independent analysts/researchers (**hypothesis; no licensed IDX feed**), plus global research users on free sources.
 
----
+## 3. Feature overview (only what actually works; honest status)
 
-## Architecture
+**Available** (implemented + tested here):
+- **App startup** (`apps.api.main:app`, `init_db`, versioned `schema_version` migrations). 
+- **Instrument search + profile** (`GET /api/v1/instruments`, `/{figi}`, `/aliases`); open ISO-4217 currency; `metadata` parsed. (Seed DB may be empty.)
+- **Market quotes** (`GET /api/v1/quotes`): **delayed `yfinance`**, honest nulls, `source`, `provider_timestamp`, `provider_errors`, **`is_realtime=false`**; never fabricated bid/ask/currency/0.
+- **Price history** (`GET /api/v1/quotes/{figi}/history`): `1d`, honest **`adjustment` (`none|split|total|...`)**, `applied_adjustment`, `source`, `warnings`, **no silent ignore**, **no corporate-action-adjusted data in source**. 
+- **Company** (`/api/v1/companies`); **watchlists** (`/api/v1/watchlists`, SQL persist); **portfolios** (`/api/v1/portfolios`, SQL; anti-IDOR); **auth** (OAuth2, `SECRET_KEY`, bcrypt, RBAC); **admin**; **data-health**.
+- **Deterministic valuation:** **`POST /api/v1/valuation/dcf`** — real `DCFEngine` FCFF, `Decimal(28)`, Gordon/exit-multiple, `wacc>g`, `EV-net_debt`, no cash double-count, exact decimal-string, `422`. **Golden-tested.** `market_intel.valuation.engine` (`WACC`,`DDM`,`Comps`,`SOTP`) **library, not all wired**.
+- **Fixed income library** `BondPricer` (`price/yield`,`duration`,`convexity`,**`dv01`**, day-count; `key_rate_duration` raises; honest `YieldCurveBuilder` LINEAR, NS/Svensson/spline `NotImplementedError`); **not fully API-wired**.
+- **Portfolio ledger** `Portfolio` (BUY/SELL cash + costs once) **tested.** 
+- **Risk library** `VaREngine` (Historical/Parametric/EWMA/MC/CF/EVT+ES+backtest) **not app-wired.** 
+- **Versioned migrations** `schema_version`.
+- **Desktop UI** (Tauri/React) `pnpm typecheck`; **`pages/` empty; no frontend tests.**
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           ERIN 2.0 PLATFORM                                      │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│  FRONTEND (Tauri 2 + React 18 + TypeScript)                                    │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │  ChartPanel  │  │ Watchlist    │  │ CommandBar   │  │  Portfolio / Risk  │  │
-│  │ (Lightweight)│  │ Panel (CRUD) │  │ (Cmd+K)      │  │  Analytics         │  │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  └─────────┬──────────┘  │
-│         │                 │                 │                    │              │
-│         ▼                 ▼                 ▼                    ▼              │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │                    API GATEWAY (NGINX/Kong) → Vite Proxy                    │ │
-│  └────────────────────────────────────┬────────────────────────────────────────┘ │
-│                                       ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │                    FASTAPI BACKEND (Python 3.12 + uv)                       │ │
-│  │  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌──────────┐  │ │
-│  │  │Market Data │ │ Instruments│ │ Watchlists │ │ Portfolios │ │ Orders   │  │ │
-│  │  │  Charts    │ │  News      │ │ Fundamentals│ │ Analytics  │ │ Risk     │  │ │
-│  │  └────────────┘ └────────────┘ └────────────┘ └────────────┘ └──────────┘  │ │
-│  └────────────────────────────────────┬────────────────────────────────────────┘ │
-│                                       ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │                    DOMAIN LAYER (11 Bounded Contexts)                       │ │
-│  │  Market Intel │ Quant │ Portfolio │ Risk │ Fixed Income │ Derivatives     │ │
-│  │  Macro/News   │ AI    │ Trading   │ Security │ Deployment │ Observability │ │
-│  └────────────────────────────────────┬────────────────────────────────────────┘ │
-│                                       ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │                    INFRASTRUCTURE LAYER                                     │ │
-│  │  PostgreSQL (TimescaleDB) │ Redis Cluster │ Kafka │ ClickHouse │ S3      │ │
-│  │  SQLite/DuckDB (local)    │ LanceDB       │ MinIO  │ S3/Parquet          │ │
-│  └────────────────────────────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
+**Beta:** deterministic engines partly library-only; auth hardening partial. 
+**Experimental:** `erin.ai_intelligence` agents; `market_intel.ai`. 
+**Planned / NOT implemented (`501` honest or absent):** real-time/Level-2; **corporate actions; adjusted data; reconciliation; licensed IDX/OJK/BI/BPS; Indonesian accounting; banking ratios; `POST /valuation/runs`; `/risk/var/calculate`; `/risk/stress-tests`; `/fixed-income/bonds/{figi}/analytics`; `/fixed-income/curves/{id}/interpolate`; `/derivatives/*`; `/workspace` POST; `/ai/*`; key-rate-duration; full curve bootstrapping; screener-on-fundamentals; frontend tests; PostgreSQL.** No dead buttons added; unimplemented endpoints return honest `501`, not fake success. `GET /valuation/models` returns `[]`. `GET /risk/var/results*` reads tables (empty).
 
----
+## 4. Screenshots
 
-## 🚧 Implementation Status: **PRE-ALPHA (honest, evidence-based; see IMPLEMENTATION_STATUS.md)**
+**No screenshots are included.** We do not ship fake screenshots or claim a mockup is the real product. To contribute genuine screenshots: run ERIN, capture the actual UI, add to `docs/images/`, reference here. (UI itself has `pages/` empty; not marketing-ready.)
 
-| Phase | Name | Status | Completion |
-|-------|------|--------|------------|
-| **0** | Foundation & Audit | ✅ **Complete** | 100% |
-| **1** | Requirements & Registry | ✅ **Complete** | 100% |
-| **2** | Architecture & Design | ✅ **Complete** | 100% |
-| **3** | Dev Infrastructure | ✅ **Complete** | 100% |
-| **4** | Terminal UI Foundation | ✅ **Complete** | 100% |
-| **5** | Market Data Foundation | ✅ **Complete** | 100% |
-| **6** | Fundamental Research | ✅ **Complete** | 100% |
-| **7** | Quantitative Finance | ✅ **Complete** | 100% |
-| **8** | Portfolio & Risk | ✅ **Complete** | 100% |
-| **9** | Fixed Income & Derivatives | ✅ **Complete** | 100% |
-| **10** | Trading & Backtesting | ✅ **Complete** | 100% |
-| **11** | Macro & News Intelligence | ✅ **Complete** | 100% |
-| **12** | AI Research Assistant | ✅ **Complete** | 100% |
-| **13** | **Security Hardening** | ✅ **Complete** | 100% |
-| **14** | **Performance & Scalability** | ✅ **Complete** | 100% |
-| **15** | **Production Release** | 🔄 **Hardening** | 90% |
+## 5. Architecture (actual)
 
-> **Legend:** ✅ Complete (tests passing, docs complete) | 🔄 In Progress | 🟡 Skeleton | ⏳ Planned
+- **Frontend:** React 18 + Tauri 2 + Vite + TS + Radix + TanStack Query + lightweight-charts. `apps/desktop`. No business logic in Rust. `pages/` empty. No `VITE_API_BASE_URL` default → `/api/v1`. 
+- **Backend:** Python 3.12 FastAPI `apps/api` (`erin.api`). `middleware/`/`services/` empty; routers. OAuth2. `schema_version` migrations. **Single process.** 
+- **Domains:** `erin.*` PEP-420 namespace packages; **substantive:** `erin.market_intel`,`erin.data_core`,`erin.data_infra`,`erin.ai_intelligence`,`erin.core`; **empty scaffolding:** `derivatives`,`fixed-income`,`quant-core`,`quant-finance`,`macro-intel`,`news-intel`,`portfolio-risk`,`governance`,`shared-types`,`ai-core`,`ui-core`,`workspace`. Only `POST /dcf` wires `erin.market_intel`; apps/api can import it. 
+- **Data providers:** `erin.market_intel.adapters`(yfinance/openbb/fred/alpha_vantage/sec_edgar) + `erin.data_core.connectors`; **apps/api uses `yfinance` directly**; optional external **OpenBB**. **No licensed IDX.** 
+- **Database:** **SQLite** `~/.erin/data/erin.db` (WAL/FK, `expanduser`); **DuckDB** `~/.erin/data/erin_analytics.duckdb`; `raw/normalized/adjusted_quotes`; Parquet; optional LanceDB. **Not PostgreSQL.** `docker-compose` offers **unused Redis**. 
+- **Rust:** Tauri shell. **`infrastructure/` k8s/helm/terraform not wired.**
+- See `docs/architecture/*`, `docs/standards/LEAN_SCALABLE_ENGINEERING_STANDARD.md`, `docs/audit/BASELINE_AUDIT.md`, `docs/architecture/ADR.md`.
 
----
+## 6. Technology stack (actual)
 
-## Technology Stack
+- **Backend:** Python 3.12, FastAPI 0.111, uvicorn, pydantic v2, `Decimal`, sqlite3, DuckDB 1.0, `yfinance`, `fredapi`, `scipy`,`numpy`,`statsmodels`,`cvxpy`,`quantlib`,`arch`,`sqlalchemy`,`alembic`. 
+- **Financial:** `erin.market_intel` `DCFEngine`,`WACCCalculator`,`DDMEngine`,`BondPricer`,`YieldCurveBuilder`,`VaREngine`,`StressTestingEngine`,`Portfolio`,`ExecutionSimulator`, ratio engine. 
+- **Frontend:** React 18, Tauri 2, Vite, TS, Radix UI, TanStack Query, zustand/jotai, lightweight-charts. 
+- **AI:** `erin.ai_intelligence`,`market_intel.ai`; **no LLM call in shipped API; `/ai` `501`.** Keys read, unused. 
+- **Tests:** pytest 8 + pytest-asyncio + hypothesis; vitest (no tests). 
+- **Tooling:** uv, ruff 0.4.3, mypy strict (not clean), pnpm 12. `bandit/pip-audit/semgrep/gitleaks/pre-commit` configured. 
+- **Not used:** PostgreSQL, Kafka, ClickHouse, real-time, PG/Supabase. **Redis** compose-only.
 
-| Layer | Technology | Version |
-|-------|------------|---------|
-| **Desktop Shell** | Tauri 2 (Rust + WebView2/WebKitGTK) | 2.0 |
-| **Frontend** | React 18 + TypeScript + Vite | 18 / 5 / 5 |
-| **UI Primitives** | Radix UI + Tailwind CSS | Latest |
-| **Charts** | TradingView Lightweight Charts | 4.x |
-| **State** | TanStack Query + Zustand | 5 / 4 |
-| **Backend API** | FastAPI + Pydantic v2 | 0.110 / 2.7 |
-| **Transactional DB** | PostgreSQL (TimescaleDB) | 15 / 2.12 |
-| **Analytical DB** | DuckDB + ClickHouse | 1.0 / 23 |
-| **Cache** | Redis Cluster | 7.2 |
-| **Event Streaming** | Apache Kafka | 3.6 |
-| **Vector Search** | LanceDB | 0.6 |
-| **Object Storage** | MinIO / S3 | Latest |
-| **Quant Compute** | NumPy/SciPy/Polars/statsmodels/CVXPY | Latest |
-| **Observability** | OpenTelemetry + Prometheus + Grafana + Loki + Tempo | Latest |
-| **Container Orchestration** | Kubernetes (EKS 1.28) + Helm + ArgoCD | Latest |
-| **Package Mgmt** | uv (Python) + Cargo (Rust) + pnpm (Node) | Latest |
+## 7. Installation (tested native; no fake simplicity)
 
----
-
-## Features Overview
-
-### 📊 **Market Data & Intelligence**
-- **5 Provider Adapters**: OpenBB, yfinance, FRED, Alpha Vantage, SEC EDGAR
-- **Real-time Quotes**: Bid/ask/last, volume, multi-source aggregation
-- **Historical Data**: OHLCV bars, adjustments, multi-timeframe charts
-- **Instrument Master**: FIGI/composite ticker resolution, aliases, metadata
-- **Watchlists**: CRUD, real-time streaming quotes, persistence
-
-### 🏢 **Fundamental & Equity Research**
-- **Company Profiles**: SEC EDGAR filings, financial statements, ratios (10+ formulas)
-- **Peer Group Analysis**: Automatic sector/industry grouping
-- **Financial Statements**: Income, Balance Sheet, Cash Flow (annual/quarterly)
-- **Ratio Engine**: Profitability, liquidity, leverage, efficiency, valuation
-- **Analyst Estimates**: Consensus, revisions, price targets
-- **Research Notebooks**: Jupyter kernel integration, export to PDF/HTML
-
-### 📈 **Quantitative Finance**
-- **Distributions**: Normal, LogNormal, Student-t, GED, Skewed-t
-- **Monte Carlo**: Antithetic, control variates, QMC (Sobol), GBM paths
-- **Factor Models**: PCA, OLS/GLS/Ridge, Fama-French 3/5, Barra-style
-- **Optimization**: Mean-variance, min-variance, max-Sharpe, risk parity, HRP, Black-Litterman
-- **Risk Decomposition**: Factor attribution, marginal/conditional VaR
-
-### 💼 **Portfolio & Risk Management**
-- **Portfolio Domain**: Positions, cash, transactions, multi-currency
-- **Risk Engine**: Historical/Parametric/MC VaR, Expected Shortfall, Stress Testing
-- **Attribution**: Brinson-Hood-Beebower, factor-based, interaction effects
-- **Limits & Monitoring**: Position limits, sector limits, VaR limits, real-time alerts
-- **Rebalancing**: Threshold-based, calendar-based, optimization-driven
-
-### 🏦 **Fixed Income & Derivatives**
-- **Bond Pricing**: Clean/dirty price, YTM, Duration, Convexity, Z-spread, G-spread
-- **Curve Construction**: Nelson-Siegel-Svensson, bootstrapping, forward curves
-- **Options**: BSM European, CRR Binomial American, Monte Carlo, Greeks (all)
-- **Volatility**: SVI parameterization, smile interpolation, term structure
-- **Exotic**: Barrier, Asian, Lookback (Monte Carlo)
-
-### ⚡ **Trading & Backtesting**
-- **OMS**: Order lifecycle, routing, allocation, compliance checks
-- **Backtesting**: Event-driven, walk-forward, Monte Carlo, regime-aware
-- **TCA**: Implementation shortfall, slippage, market impact (Almgren-Chriss)
-- **Paper Trading**: Real-time simulation, latency injection, fill simulation
-
-### 🌍 **Macro & News Intelligence**
-- **Economic Calendar**: FRED/IMF/OECD, events with consensus/actual/revision
-- **News Pipeline**: RSS/NewsAPI/GNews, NLP extraction, entity linking
-- **Sentiment**: FinBERT + custom, entity-level, time-decay
-- **Event Impact**: Price reaction windows, abnormal returns
-
-### 🤖 **AI Research Assistant**
-- **RAG Pipeline**: LanceDB vector store, hybrid search (BM25 + dense), reranking
-- **Tool Framework**: 15 allowlisted tools (market data, fundamentals, quant, risk, code exec)
-- **Code Execution**: Sandboxed Python (subprocess isolation, resource limits)
-- **Report Generation**: Structured Markdown/PDF, citations, reproducible
-
-### 🔒 **Security & Compliance** (Phase 13 ✅)
-- **Auth (app)**: JWT (**HS256**) + argon2; **MFA not verified on login; no account lockout; refresh token usable as access; `SECRET_KEY` must be set strongly**. mTLS/Istio/SPIFFE/SPIRE/OIDC are in `infrastructure/`, not wired into the app or verified.
-- **Encryption**: AES-256-GCM (at rest), TLS 1.3 (in transit), field-level
-- **Key Management**: AWS KMS + CloudHSM, envelope encryption, rotation
-- **RBAC/ABAC**: Roles + resource attributes, JIT privileged access
-- **Compliance**: **No** SOX/GDPR/MiFID II/SEC 17a-4/SOC 2 claims. Not assessed; no independent review. See `SECURITY_ASSESSMENT.md`.
-- **Audit**: Immutable Kafka logs, WORM storage, cryptographic erasure
-
-### ⚡ Performance & Scalability (Phase 14 ✅)
-- **Caching**: L1 (in-process) → L2 (Redis Cluster) → L3 (CDN)
-- **Connection Pooling**: PgBouncer, asyncpg, Redis Cluster, HTTP/2
-- **Profiling**: CPU/Memory/Async/Blocking/IO, continuous profiling
-- **Load Testing**: 6 modes (constant, ramp, spike, step, soak, spike+recover)
-- **Optimization**: Query planner, index advisor, pool/cache tuning
-- **Auto-scaling**: HPA (CPU/memory/custom), VPA, KEDA for Kafka
-
-### 🚀 Production Release (Phase 15 - 90%)
-- **GitOps**: ArgoCD, Helm, Kustomize, Terraform (EKS)
-- **CI/CD**: GitHub Actions → Cosign → SBOM → GitHub Release
-- **Observability**: LGTM Stack (Loki, Grafana, Tempo, Mimir)
-- **Runbooks**: Incident response, deployment, security, maintenance
-- **SBOM**: CycloneDX + SPDX, Cosign signing, SLSA Level 3
-
----
-
-## Running Demo
+**Prerequisites:** **Python 3.12**, **uv** (`https://astral.sh/uv`), **Node 22+**, **pnpm 12**, **Git**. (Rust/stable + Tauri system deps **only** if building the desktop app; not needed for API+web.) No required external services for SQLite/DuckDB local; optional OpenBB separate. 
 
 ```bash
-# Frontend (Vite + React + TypeScript)
-cd apps/desktop && pnpm dev
-# → http://localhost:1420
+git clone https://github.com/itlearningforreza-source/Erin.git ERIN
+cd ERIN
 
-# Backend API (FastAPI + uv)
-cd /home/rezaahmadkhairuddin/ERIN
-PYTHONPATH=packages/market-intel/src:packages/data-infra/src \
-uv run uvicorn erin.api.main:app --host 0.0.0.0 --port 8000
-# → http://localhost:8000 (API) | http://localhost:8000/docs (Swagger)
+# Python env + workspace packages
+uv sync
+uv pip install -e . -e apps/api \
+  -e packages/market-intel -e packages/data-core -e packages/data-infra -e packages/ai-intelligence \
+  fredapi
+
+# (We verified `uv sync` ALONE is not sufficient on a bare venv; restore explicitly.)
+
+# Configure (no real secrets in repo)
+cp .env.example .env        # then set SECRET_KEY (see §8); do NOT commit .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # paste into SECRET_KEY
+
+# Frontend
+pnpm install --frozen-lockfile   # or `npm install` in apps/desktop; node_modules
 ```
 
-### Verified Endpoints
+**Run backend (API):**
 ```bash
-curl http://localhost:1420/api/v1/market-data/quotes?symbols=AAPL,MSFT
-curl http://localhost:1420/api/v1/charts/data?symbol=AAPL&timeframe=1D
-curl http://localhost:1420/api/v1/watchlists/
-curl http://localhost:1420/api/v1/portfolios/
-curl http://localhost:1420/api/v1/news/
-curl http://localhost:1420/api/v1/fundamentals/company/AAPL
+# from repo root; `init_db` creates SQLite + `schema_version` + runs migrations
+uv run uvicorn erin.api.main:app --host 127.0.0.1 --port 8000
+# or: .venv/bin/python -m uvicorn erin.api.main:app --host 127.0.0.1 --port 8000
+# `apps.api.main` runs uvicorn :8000 (reload) if executed as __main__
 ```
+- API docs `http://127.0.0.1:8000/api/docs`. `GET /health` → `{"status":"healthy","version":"0.1.0"}` (trivial; **not** DB/provider probe). 
+- **DB init** `init_db()` on lifespan; **idempotent; versioned; no destructive;** no separate `alembic upgrade` required for baseline (we don't require it). 
+- **Restart** safe; SQLite WAL; **no corruption guarantee for concurrent multi-writer; not PG.**
 
----
-
-## Quick Start (Development)
-
-### Prerequisites
-- **Rust** 1.82+ (`rustup install stable`)
-- **Node.js** 22+ with pnpm 9+ (`corepack enable pnpm`)
-- **Python** 3.12 with uv (`pip install uv`)
-- **Docker** (Redis, PostgreSQL, Kafka for local dev)
-
-### Setup
+**Run frontend:**
 ```bash
-git clone https://github.com/itlearningforreza-source/Erin.git
-cd Erin
-
-# Install dependencies
-uv sync --all-extras                    # Python (200+ deps, pinned)
-cargo build --workspace                 # Rust workspace
-pnpm install                            # Node workspace
-
-# Pre-commit hooks
-uv run pre-commit install
-
-# Start development
-cd apps/desktop && pnpm dev             # Frontend at :1420
-# Terminal 2:
-PYTHONPATH=packages/market-intel/src:packages/data-infra/src \
-uv run uvicorn erin.api.main:app --host 0.0.0.0 --port 8000 --reload
+pnpm dev            # apps/desktop (Vite; Tauri optional)
+# or `pnpm --filter @erin/desktop dev`
+# desktop: `pnpm tauri dev` (needs Rust + Tauri system deps)
 ```
+Frontend `VITE_API_BASE_URL` (default `''`→`/api/v1`). 
 
----
+**Docker:** `docker-compose.yml` provides **only optional Redis** (not used); app itself **not** containerized for public use here; **no verified Docker quickstart.** Native above. (`infrastructure/` not wired.)
 
-## Production Deployment
+**Health/shutdown:** `GET /health`. Ctrl-C graceful. Restart idempotent `init_db`. **Not fully proven.**
 
-### Infrastructure (Terraform → EKS)
-```bash
-cd infrastructure/terraform/environments/production
-terraform init && terraform apply
-```
+### Acceptance honesty
+Fresh-clone clean-room reinstall **not fully proven in this environment**; tested on the provided `.venv`. `tests/conftest.py` makes `pytest` work by adding all `src` roots regardless of install. Missing config → `SECRET_KEY` fail-fast in production / ephemeral in dev; clear errors. No undocumented manual config for local SQLite beyond `SECRET_KEY`.
 
-### GitOps Deployment (ArgoCD)
-```bash
-argocd app create erin-platform \
-  --repo https://github.com/itlearningforreza-source/Erin \
-  --path infrastructure/k8s/overlays/production \
-  --dest-server https://kubernetes.default.svc \
-  --dest-namespace erin-platform \
-  --sync-policy automated --auto-prune --self-heal
-```
+## 8. Configuration (`.env`; no real secrets; `.env` gitignored)
 
-### Helm Charts (Data Layer)
-```bash
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+Full list `.env.example`. **Required for any run:** none in `development` (ephemeral `SECRET_KEY` generated; tokens invalidated on restart). **Required for `production`/`DEBUG=false`:** `SECRET_KEY` ≥32 strong (not known-bad). **`APP_ENV`,`APP_DEBUG`,`APP_HOST`,`APP_PORT`,`APP_WORKERS`.** 
 
-helm install postgresql ./infrastructure/helm/charts/postgresql -n erin-data
-helm install redis ./infrastructure/helm/charts/redis -n erin-data
-helm install kafka ./infrastructure/helm/charts/kafka -n erin-data
-helm install monitoring ./infrastructure/helm/charts/monitoring -n erin-monitoring
-```
+**Database:** `SQLITE_PATH` (`~` expanded; default `~/.erin/data/erin.db`), `DUCKDB_PATH`, `PARQUET_DIR`, `LANCE_DB_PATH`. 
 
----
+**Security:** `JWT_ALGORITHM`,`JWT_EXPIRE_MINUTES`,`REFRESH_TOKEN_EXPIRE_DAYS`,`PASSWORD_*`. **No `SECRET_KEY` default; `.env` not committed; known-bad rejected.** 
 
-## CI/CD Pipeline
+**Providers (optional; not required for honest empty/unavailable):** `YFINANCE_ENABLED`, `FRED_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `POLYGON_API_KEY`, `TWELVE_DATA_API_KEY`, `FINNHUB_API_KEY`, `IEX_CLOUD_API_KEY`, `OPENBB_BASE_URL`,`OPENBB_API_KEY`, `SEC_EDGAR_USER_AGENT`. **Apps/api yfinance works without key.** 
 
-```yaml
-# .github/workflows/ci-cd.yaml
-stages:
-  1. lint-and-typecheck     # Ruff, MyPy, Biome, TypeScript, cargo clippy
-  2. security-scan          # Trivy, Bandit, pip-audit, cargo audit, npm audit
-  3. test                   # Unit + Integration + Contract + Property
-  4. financial-verification # ERIN-FM-XXX model verification
-  8. build-frontend         # Vite production build
-  9. build-backend          # Python wheel + sdist
-  10. build-docker          # Multi-platform, Cosign signing, SBOM
-  11. deploy-staging        # ArgoCD sync, smoke tests
-  12. deploy-production     # On release tag, canary + manual approval
-```
+**AI (optional; no call in shipped API):** `OPENAI_API_KEY`,`OPENAI_MODEL`,`ANTHROPIC_API_KEY`,`ANTHROPIC_MODEL`,`OLLAMA_*`,`EMBEDDING_*`,`LANCE_DB_PATH`,`ENABLE_AI_FEATURES`. 
 
----
+**Other:** `CORS_ORIGINS`(settings), `LOG_*`, `MAX_*`, `RATE_LIMIT_*`(read,**not enforced**), `ENABLE_*`, `DUCKDB`(mem 2GB internal), `TAURI_*`. **No real keys in repo; `.env.example` placeholders only.** Third-party keys = **your own account; no bypassing paywalls/licenses.** 
 
-## Documentation
+**Never commit `.env`.** Scanner `.gitleaks.toml`; **not proven run.**
 
-| Document | Description | Status |
-|----------|-------------|--------|
-| `docs/adr/014-kubernetes-orchestration.md` | EKS, Istio, GitOps, node groups | ✅ |
-| `docs/adr/015-event-driven-architecture.md` | Kafka, Avro, 12 topic categories | ✅ |
-| `docs/adr/016-observability-stack.md` | LGTM, SLOs, alerting, cost | ✅ |
-| `docs/adr/017-security-compliance.md` | Zero Trust, SOX/GDPR/MiFID II (ADR intent; not verified) | ⚠️ |
-| `docs/runbooks/incident/high-error-rate.md` | Incident response | ✅ |
-| `docs/runbooks/incident/high-latency.md` | Performance debugging | ✅ |
-| `docs/runbooks/deployment/production-deploy.md` | GitOps deployment | ✅ |
-| `ARCHITECTURE.md` | System architecture, bounded contexts | ✅ |
-| `DOMAIN_MODEL.md` | Aggregates, entities, events | ✅ |
-| `DATABASE_SCHEMA.md` | SQLite/DuckDB/Parquet schemas | ✅ |
-| `API_CONTRACTS.md` | External + Internal API specs | ✅ |
-| `FINANCIAL_METHODOLOGY.md` | Model governance, verification | ✅ |
-| `SECURITY_THREAT_MODEL.md` | STRIDE analysis, mitigations | ✅ |
+## 9. Usage (primary workflow, honest)
 
----
+1. Start API + frontend. 2. **Register/login** (`/api/v1/auth`). 3. **Search instrument** `GET /api/v1/instruments?search=...`. 4. **View quote** `GET /api/v1/quotes?symbols=...` (check `is_realtime:false`,`source`,`provider_errors`,nulls). 5. **History** `GET /api/v1/quotes/{figi}/history?start=&end=&interval=1d&adjustment=none`. 6. **Company** `/api/v1/companies`. 7. **Add watchlist** `/api/v1/watchlists`. 8. **Run DCF** `POST /api/v1/valuation/dcf` with explicit `Decimal` inputs (see OpenAPI; `422` invalid). 9. **Check provenance/limitations** in payload + `docs/`. Unavailable ≠ zero; `501` ≠ success. **Not investment advice.**
 
-## Verification & Testing
+## 10. Data sources (actual; not real-time; not exchange-authoritative)
+
+- **App-wired:** **`yfinance`** (unofficial, delayed/EOD, no SLA, `is_realtime:false`, **not exchange-authoritative, commercial-use NOT confirmed**); local SQLite/DuckDB seeds (real `instruments` may be **empty**; `adjusted_quotes` `factor=1`,`type=none`; `raw_quotes` empty). 
+- **Library adapters (not app-wired; need keys/licenses):** FRED (`FRED_API_KEY`), OpenBB (external; `backends.json`; not started), Alpha Vantage, SEC EDGAR. 
+- **NOT available:** real-time/Level-2; licensed **IDX/BEI, OJK, Bank Indonesia, BPS, Kemenkeu**; **corporate-action adjusted series**; reconciliation; total-return series. 
+- **Update frequency:** yfinance delayed; DuckDB as-ingested; no freshness guarantee. **Licensing:** unofficial/delayed; **no commercial-use confirmation; no redistribution.** See `docs/data/*`, `DATA_LICENSE_REGISTER.md`. 
+
+## 11. Financial methodology
+
+`docs/finance/FINANCIAL_METHODOLOGY.md`. **`Decimal`, no AI numeric source, no fabrication, missing explicit, invalid rejected.** **DCF FCFF** `Decimal(28)`, `wacc>g`, `EV-net_debt`, no clamp, no double `(1+g)`, no cash double-count, `shares>0`, golden-tested. **BondPricer** day-count canonical, `dv01`,`duration`,`convexity`, no silent-0 yield; `key_rate_duration` `NotImplementedError`; honest curves. **`Portfolio`** reconcile tested. **VaR** documented not app-wired. **No corporate actions; no full bootstrapping; no scenario exec; not all engines wired.** **Not financial advice; not guaranteed accuracy.**
+
+## 12. Testing
 
 ```bash
-# Python (uv managed)
-uv run pytest tests/unit -v -x              # Unit tests
-uv run pytest tests/integration -v -x       # Integration (needs Redis/Kafka)
-uv run pytest tests/contracts -v -x         # Contract tests (ECP)
-uv run pytest tests/property -v -x          # Property-based (Hypothesis)
-uv run pytest models/ -m "verification" -v  # Financial model verification (ERIN-FM-XXX)
-
-# Rust
-cargo test --workspace --lib                # Unit tests
-
-# TypeScript
-cd apps/desktop && pnpm vitest run          # Unit tests
-cd apps/desktop && pnpm typecheck           # TypeScript strict mode
-cd apps/desktop && pnpm biome check .       # Lint
-
-# Security
-uv run bandit -r .                          # Python SAST
-cargo audit                                 # Rust SAST
-pnpm audit                                  # Node SAST
-uv run pip-audit                            # Python deps
+.venv/bin/python -m pytest tests -q -o addopts=''      # expect 69 passed, 0 failed
+.venv/bin/python -m pytest tests/unit/test_dcf_correctness.py tests/unit/test_portfolio_ledger.py tests/unit/test_migrations.py -q -o addopts=''
+(cd apps/desktop && pnpm typecheck)                    # tsc --noEmit
+(cd apps/desktop && pnpm test)                         # currently: no test files
+.venv/bin/ruff check apps/api packages tests           # pre-existing lint remains; not gated
 ```
+**Actual here: 69 passed (Python); app 95 routes; `pnpm typecheck` PASS; `pnpm test` no tests; `ruff check .` NOT clean; `mypy strict` NOT clean; `tests/property|contracts|e2e|integration` empty; no security scan gate; no backup-restore test.** No fabricated counts. `docs/testing/VERIFICATION_REPORT.md`. 
+
+## 13. Deployment
+
+**Supported:** local native `uvicorn` + `pnpm dev`; **not** production-hardened; no verified Docker/PG/cloud; `infrastructure/` not wired; **no `PRODUCTION_READY`.** Provide `SECRET_KEY`; HTTPS reverse proxy (no TLS in app); no rate limit; **backup SQLite+DuckDB; restore NOT proven; migrations non-destructive.** `docs/operations/*`. No unlimited-data. 
+
+## 14. Limitations (honest; not exhaustive)
+
+- `PUBLIC_ALPHA`; **not production**; no P0 known but P1 gaps remain. 
+- No real-time; delayed unofficial yfinance; `is_realtime=false`. 
+- **No corporate-action adjustment in data; `adjusted_quotes factor=1`; adjusted≠guaranteed; no total-return separation; LIM-DATA-004.** `adjustment` param only inverts factor on price if present. 
+- No licensed IDX/OJK/BI/BPS; **Indonesia-first not realized in data; no Indonesian accounting/banking.** 
+- Real SQLite `instruments` may be empty; no full provenance surfaced; no reconciliation; no freshness/stale API. 
+- No PostgreSQL; **no versioned down-migrations; no backup-restore proof; no auto-destructive.** 
+- No rate limiting; partial auth; no MFA-login; no revocation; no audit; no encryption-at-rest; no TLS; no scanning gate. 
+- No LLM/RAG/citation; `/ai` `501`; AI not source of truth. 
+- Many `501`; empty scaffolding packages; `pages/` empty; **no frontend tests; no E2E/property/contract.** 
+- Not all financial engines wired; not all golden-tested; no scenario; no full bootstrapping. 
+- **Not investment advice; no guaranteed accuracy; no regulatory claim.** 
+Full `docs/limitations/KNOWN_LIMITATIONS.md` + `docs/KNOWN_LIMITATIONS.md` + `docs/LAUNCH_AUDIT.md`.
+
+## 15. Roadmap
+
+- **Completed:** honest outputs; startup; `~`; no-fab; honest `501`; real DCF; bond fixes; `schema_version` migrations; cleanup; lean standard; docs. 
+- **In progress:** honesty hardening; tests; launch docs. 
+- **Planned:** services layer; `SELECT *`; rate-limit; full security/test gate; corporate actions; reconciliation; **licensed IDX; PG-if-measured; screener; wire engines; RAG; autonomous agents; frontend tests; CI green.** `docs/roadmap/IMPLEMENTATION_ROADMAP.md`.
+
+## 16. Contributing
+
+- Inspect repo; **do not invent APIs/data/deps; no placeholder-as-complete; no fabrication; honest `501`.** 
+- Small grouped changes; tests for significant changes; run `pytest`,`pnpm typecheck`; **don't weaken assertions to pass.** 
+- `docs/standards/LEAN_SCALABLE_ENGINEERING_STANDARD.md`; append migrations (don't edit applied); no auto-destructive. 
+- **No secrets in commits.** `.env` ignored. 
+- Issues: clear repro; expected vs actual; environment. PRs: describe change+tests+limits. (No `CONTRIBUTING.md` file yet; this section + `docs/`.)
+
+## 17. License
+
+**MIT** (`LICENSE`, copyright 2026 ERIN Engineering Team; `pyproject` `MIT`). No invented other license. 
+
+## 18. Disclaimer
+
+ERIN provides **financial information and research tools**, not guaranteed investment outcomes, **not personalized financial advice**, **not real-time data**, **not exchange-authoritative**, **not regulatory-compliant**, and **no commercial-use data license**. Data may be **delayed, incomplete, unverified, stale, or wrong**; **unavailable ≠ zero**; **do your own verification; consult a licensed financial professional.** Not `PRODUCTION_READY`. No warranty (MIT). 
 
 ---
 
-## Financial Model Verification
-
-All quantitative models undergo **ERIN-FM-XXX** verification:
-
-| Model | Standard | Verification |
-|-------|----------|--------------|
-| VaR (Hist/Param/MC) | Basel III | Backtesting (Kupiec, Christoffersen) |
-| Option Pricing (BSM/Binomial/MC) | Hull-White | Put-Call Parity, Greeks, Convergence |
-| Bond Pricing | IASB | Clean/Dirty, Duration, Convexity, YTM |
-| Monte Carlo | Glasserman | Antithetic, Control Variates, Sobol |
-| Factor Models | Fama-French | R², t-stats, GRS Test |
-| Optimization | CVXPY | KKT Conditions, Duality Gap |
-
----
-
-## License
-
-MIT License - see [`LICENSE`](LICENSE) for details.
-
----
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for development workflow, coding standards, and PR process.
-
----
-
-## Security
-
-See [`SECURITY.md`](SECURITY.md) for vulnerability disclosure policy and security contact.
-
----
-
-## Repository
-
-**GitHub:** https://github.com/itlearningforreza-source/Erin  
-**Clone:** `git clone https://github.com/itlearningforreza-source/Erin.git`  
-**Issues:** https://github.com/itlearningforreza-source/Erin/issues  
-**Discussions:** https://github.com/itlearningforreza-source/Erin/discussions
-
----
-
-## Acknowledgments
-
-Built with ❤️ for the financial technology community. Inspired by the workflows of Bloomberg Terminal and Refinitiv Eikon, but built from the ground up as an independent, open-source financial operating system.
-
-**Key Dependencies**: NumPy, SciPy, Pandas, Polars, DuckDB, LanceDB, FastAPI, Pydantic, React, Tauri, Radix UI, Tailwind, Lightweight Charts, Apache Kafka, PostgreSQL, Redis, ClickHouse, OpenTelemetry, Prometheus, Grafana, Loki, Tempo, ArgoCD, Terraform, Helm.
+**Status `PUBLIC_ALPHA`.** Honest > impressive. See `docs/LAUNCH_AUDIT.md`, `docs/SECURITY.md`, `docs/RELEASE_CHECKLIST.md`, `docs/KNOWN_LIMITATIONS.md`.

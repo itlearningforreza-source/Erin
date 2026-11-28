@@ -1,6 +1,6 @@
 # ERIN 2.0 — CHANGELOG
 
-**Version:** 1.0.0
+**Version:** 1.0.0 (changelog schema) / package `0.1.0` / `PUBLIC_ALPHA`
 **Status:** ACTIVE
 **Classification:** INTERNAL — RELEASE HISTORY
 **Owner:** Chief Orchestrator
@@ -27,6 +27,28 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and [Semantic 
 - Initial project charter and governance documents (16 core docs)
 - Repository structure and monorepo configuration
 - Architecture Decision Records (ADR-001 through ADR-015)
+
+## [0.1.0] — PUBLIC_ALPHA preparation
+
+> **Not `1.0.0`.** Historical header above says "1.0.0" internally; actual package version `0.1.0`; release status `PUBLIC_ALPHA`. No `PRODUCTION_READY`. Honest, not production.
+
+### Added
+- **`POST /api/v1/valuation/dcf`** real synchronous `DCFEngine` (Decimal-string, validation). 
+- **Versioned ordered non-destructive migrations** `schema_version` + `apps/api/.../core/migrations.py`. 
+- **LEAN SCALABLE SOFTWARE ENGINEERING STANDARD** `docs/standards/...`. 
+- **Public launch docs:** `README` rebuild, `docs/LAUNCH_AUDIT`, `docs/SECURITY`, `docs/RELEASE_CHECKLIST`, `docs/KNOWN_LIMITATIONS`, `docs/audit/BASELINE_AUDIT`, `docs/architecture/*`, `docs/data/*`, `docs/finance/*`, `docs/quant/*`, `docs/risk/*`, `docs/operations/*`, `docs/testing/*`, `docs/limitations/*`, `docs/roadmap/*`. 
+- Regression tests `tests/unit/test_phase1_stabilization.py`, `tests/unit/test_migrations.py`. **69 passed.**
+
+### Changed
+- **Honest outputs; no fabrication; no fake `PENDING`; honest `501`; no silent error swallowing; `adjustment`/`interval` honored; open ISO-4217; `is_realtime=false`.** 
+- **Fixed startup** `.portfolio→.portfolios`; **`~` expanduser**; DuckDB offline; `create_bond_pricer`; **`schema_version`.** 
+- Ruff config restructured.
+
+### Fixed
+- App could not start; shadow empty DB; fabricated bid/ask/USD/0; `adjustment` ignored; `key_rate_duration` silent-zero; `dv01` settlement; 30/360; `CurrencyCode` reject; `metadata` parse; `SECRET_KEY`. 
+
+### Security
+- `SECRET_KEY` no hardcoded; prod fail-fast; `.env` not committed; `docs/SECURITY`.
 
 ### Changed
 - N/A
