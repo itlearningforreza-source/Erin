@@ -102,14 +102,6 @@ export function Panel({ panel, isActive }: PanelProps) {
         <div className="flex items-center gap-1">
           <button
             className="p-1 hover:bg-base-700 rounded transition-colors"
-            onClick={(e) => { e.stopPropagation(); }} // Placeholder for panel actions
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-            </svg>
-          </button>
-          <button
-            className="p-1 hover:bg-base-700 rounded transition-colors"
             onClick={(e) => { e.stopPropagation(); updatePanel(panel.id, { isVisible: false }); }}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -144,6 +136,7 @@ export function Panel({ panel, isActive }: PanelProps) {
 import { WatchlistPanel } from './WatchlistPanel';
 import { ScreenerPanel } from './ScreenerPanel';
 import { ChartPanel } from './ChartPanel';
+import { useTheme } from '../contexts/ThemeContext';
 
 function renderPanelContent(panel: PanelConfig) {
   switch (panel.type) {
@@ -184,32 +177,28 @@ function NotebookPanel() {
     <div className="h-full p-4">
       <h3 className="font-medium mb-4">Research Notebook</h3>
       <div className="h-[calc(100%-3rem)] bg-base-950 rounded p-4 font-mono text-sm text-base-300">
-        Jupyter kernel integration here
+        NOT_IMPLEMENTED. No Jupyter kernel is connected. Not a working notebook; no fabricated output.
       </div>
     </div>
   );
 }
 
 function SettingsPanel() {
+  const { theme, setTheme } = useTheme(); // wired (was dead control)
   return (
     <div className="h-full p-4">
       <h3 className="font-medium mb-4">Settings</h3>
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-2">Theme</label>
-          <select className="w-full p-2 bg-base-800 border border-base-700 rounded">
-            <option>Dark</option>
-            <option>Light</option>
-            <option>System</option>
+          <select className="w-full p-2 bg-base-800 border border-base-700 rounded" value={theme} onChange={(e) => setTheme(e.target.value === 'light' ? 'light' : 'dark')}>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
           </select>
         </div>
         <div>
           <label className="block text-sm font-medium mb-2">Data Provider</label>
-          <select className="w-full p-2 bg-base-800 border border-base-700 rounded">
-            <option>OpenBB</option>
-            <option>yfinance</option>
-            <option>Alpha Vantage</option>
-          </select>
+          <div className="text-xs text-base-500">apps/api uses delayed <span className="font-mono">yfinance</span> fallback when the local store has no data. <span className="font-mono">source</span> + <span className="font-mono">is_realtime=false</span> shown; not real-time; not exchange-authoritative. No provider selection wired (no licensed feed).</div>
         </div>
       </div>
     </div>

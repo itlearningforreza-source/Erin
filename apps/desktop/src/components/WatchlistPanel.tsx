@@ -4,11 +4,13 @@ import { api } from '../services/api';
 interface WatchlistItem {
   symbol: string;
   name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  volume: number;
-  lastUpdate: string;
+  price: number | null;        // null = unavailable; NEVER 0 fabricated
+  change: number | null;       // null = unknown (no prev close); NEVER fake 0
+  changePercent: number | null;
+  volume: number | null;
+  lastUpdate: string | null;   // null = no timestamp; never fake `now`
+  source: string | null;
+  currency: string | null;
 }
 
 export function WatchlistPanel() {
@@ -23,9 +25,8 @@ export function WatchlistPanel() {
       // Backend returns { quotes: { SYMBOL: { symbol, bid, ask, last, volume, timestamp, source, currency } } }
       const quotes = response.quotes || {};
       return quotes;
-    } catch (err) {
-      console.error('Failed to fetch quotes:', err);
-      return {};
+    } catch {
+      return {}; // honest: no fabricated quotes; caller shows unavailable
     }
   }, []);
 
@@ -41,24 +42,18 @@ export function WatchlistPanel() {
         const quote = quotes[symbol];
         if (quote) {
           return {
-            symbol: quote.symbol,
-            name: quote.symbol, // Could be enhanced with instrument search
-            price: quote.last || 0,
-            change: 0, // Would need prev close
-            changePercent: 0,
-            volume: quote.volume || 0,
-            lastUpdate: quote.timestamp || new Date().toISOString(),
+            symbol: quote.symbol ?? symbol,
+            name: quote.symbol ?? symbol,
+            price: quote.last ?? null,            // not `||0`
+            change: null,                         // unknown w/o prev close; not fake 0
+            changePercent: null,
+            volume: quote.volume ?? null,         // not `||0`
+            lastUpdate: quote.timestamp ?? null,  // not fake `now`
+            source: quote.source ?? null,
+            currency: quote.currency ?? null,
           };
         }
-        return {
-          symbol,
-          name: symbol,
-          price: 0,
-          change: 0,
-          changePercent: 0,
-          volume: 0,
-          lastUpdate: new Date().toISOString(),
-        };
+        return { symbol, name: symbol, price: null, change: null, changePercent: null, volume: null, lastUpdate: null, source: 'unavailable', currency: null };
       });
 
       setItems(newItems);
@@ -90,9 +85,18 @@ export function WatchlistPanel() {
     return () => clearInterval(interval);
   }, [loadWatchlist]);
 
-  const formatChange = (change: number, percent: number) => {
+  const formatChange = (change: number | null, percent: number | null) => {
+    if (change == null || percent == null) return '—';
     const sign = change >= 0 ? '+' : '';
     return `${sign}${change.toFixed(2)} (${sign}${percent.toFixed(2)}%)`;
+  };
+  const fmtPrice = (p: number | null, ccy: string | null) => p == null ? '—' : `${ccy ? ccy + ' ' : ''}${p.toFixed(2)}`;
+  const fmtVol = (v: number | null) => v == null ? '—' : (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : String(v));
+  const exportCsv = () => {
+    const rows = ['symbol,name,price,currency,change,changePercent,volume,lastUpdate,source',
+      ...items.map(i => `${i.symbol},${i.name},${i.price ?? ''},${i.currency ?? ''},${i.change ?? ''},${i.changePercent ?? ''},${i.volume ?? ''},${i.lastUpdate ?? ''},${i.source ?? ''}`)];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' }); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'erin-watchlist.csv'; a.click(); URL.revokeObjectURL(url);
   };
 
   const renderItem = (item: WatchlistItem) => (
@@ -102,9 +106,10 @@ export function WatchlistPanel() {
         <span className="text-xs text-base-500 truncate max-w-[120px]">{item.name}</span>
       </div>
       <div className="flex items-center gap-4 text-right">
-        <span className="font-mono text-sm">{item.price > 0 ? `$${item.price.toFixed(2)}` : '—'}</span>
+        <span className="font-mono text-sm">{fmtPrice(item.price, item.currency)}</span>
         <span className="font-mono text-sm"> {formatChange(item.change, item.changePercent)}</span>
-        <span className="text-xs text-base-500 font-mono">Vol: {item.volume > 0 ? (item.volume / 1e6).toFixed(1) + 'M' : '—'}</span>
+        <span className="text-xs text-base-500 font-mono">Vol: {fmtVol(item.volume)}</span>
+        <span className="text-[10px] text-base-600 font-mono">{item.source ?? '—'}{item.lastUpdate ? '' : ' · no ts'}</span>
         <button onClick={() => removeSymbol(item.symbol)} className="p-1 hover:bg-base-700 rounded text-base-500 hover:text-red-400 transition-colors" aria-label="Remove from watchlist">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -127,6 +132,7 @@ export function WatchlistPanel() {
             autoComplete="off"
           />
           <button onClick={addSymbol} disabled={!newSymbol.trim()} className="px-2 py-1 text-xs bg-primary-600 hover:bg-primary-700 rounded disabled:opacity-50">Add</button>
+          <button onClick={exportCsv} disabled={!items.length} className="px-2 py-1 text-xs bg-base-800 border border-base-700 rounded disabled:opacity-50">CSV</button>
         </div>
       </div>
       
