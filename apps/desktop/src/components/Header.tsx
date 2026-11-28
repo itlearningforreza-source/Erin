@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLayout } from '../contexts/LayoutContext';
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
+  const [headerQuery, setHeaderQuery] = useState('');
   const { addPanel } = useLayout();
 
   const handleAddWatchlist = () => {
@@ -59,6 +61,14 @@ export function Header() {
             type="text"
             placeholder="Search symbols, commands..."
             className="bg-transparent border-none outline-none text-sm text-base-100 placeholder-base-500 w-64"
+            value={headerQuery}
+            onChange={(e) => setHeaderQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                // open command bar pre-filled; no dead search
+                window.dispatchEvent(new CustomEvent('erin-open-command', { detail: { query: headerQuery } }));
+              }
+            }}
           />
         </div>
         <button

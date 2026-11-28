@@ -11,13 +11,10 @@ function AppContent() {
   const { theme } = useTheme();
   const { registerShortcut } = useShortcutsHook();
 
-  // Register global shortcuts
-  React.useEffect(() => {
-    registerShortcut('command+k', () => {}, 'Open Command Bar');
-    registerShortcut('ctrl+k', () => {}, 'Open Command Bar');
-    registerShortcut('command+shift+k', () => {}, 'Open Command History');
-    registerShortcut('f11', () => {}, 'Toggle Fullscreen');
-  }, [registerShortcut]);
+  // NOTE: `command+k`/`ctrl+k` are registered by <CommandBar/> (setIsOpen).
+  // Do NOT register noop duplicates here; `registerShortcut` overwrites and
+  // would silently kill the command bar. No noop shortcuts.
+  React.useEffect(() => {}, [registerShortcut]);
 
   return (
     <div className={`erin-app ${theme}`} data-theme={theme}>

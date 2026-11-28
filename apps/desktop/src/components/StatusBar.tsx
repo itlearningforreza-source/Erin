@@ -4,6 +4,21 @@ import { useTheme } from '../contexts/ThemeContext';
 export function StatusBar() {
   const { theme } = useTheme();
   const [time, setTime] = useState(new Date());
+  const [connected, setConnected] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const r = await fetch('/health', { method: 'GET' });
+        const ok = r.ok && ((await r.json().catch(() => ({}))).status === 'healthy');
+        if (!cancelled) setConnected(ok);
+      } catch { if (!cancelled) setConnected(false); }
+    };
+    check();
+    const iv = setInterval(check, 15000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => setTime(new Date()), 1000);
@@ -24,9 +39,9 @@ export function StatusBar() {
           {time.toLocaleTimeString()}
         </span>
         <span className="text-base-500">|</span>
-        <span className="flex items-center gap-1 text-green-400">
-          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <span>Connected</span>
+        <span className={`flex items-center gap-1 ${connected === true ? 'text-green-400' : connected === false ? 'text-red-400' : 'text-base-500'}`}>
+          <span className={`w-2 h-2 rounded-full ${connected === true ? 'bg-green-400' : connected === false ? 'bg-red-400' : 'bg-base-500'}`} />
+          <span>{connected === true ? 'API reachable' : connected === false ? 'API unreachable' : 'checking…'}</span>
         </span>
       </div>
     </footer>
