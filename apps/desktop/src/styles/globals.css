@@ -50,10 +50,16 @@
 }
 
 @layer base {
+  html, body, #root {
+    height: 100%;
+  }
   * {
     border-color: hsl(var(--border));
   }
   body {
+    /* robust fallbacks so a missing var can never render pure black */
+    background-color: hsl(var(--base-950, 24 12% 8%));
+    color: hsl(var(--base-100, 24 15% 92%));
     @apply bg-base-950 text-base-100;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }

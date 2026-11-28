@@ -71,7 +71,8 @@ export function ChartPanel() {
   // (re)build chart whenever data / options / theme change. No fabricated bars.
   useEffect(() => {
     const el = containerRef.current; if (!el) return;
-    chartRef.current?.remove();
+    // NOTE: do NOT chartRef.current?.remove() here; React runs prior cleanup
+    // first. Double-remove on a disposed chart throws. Cleanup nulls ref.
     const dark = theme === 'dark';
     const chart = createChart(el, {
       layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: dark ? '#cbd5e1' : '#334155' },
@@ -110,7 +111,7 @@ export function ChartPanel() {
       }
       chart.timeScale().fitContent();
     }
-    return () => { chart.remove(); };
+    return () => { chart.remove(); if (chartRef.current === chart) chartRef.current = null; };
   }, [bars, chartType, showSma20, showSma50, showEma12, showVolume, theme]);
 
   const load = useCallback(async () => {

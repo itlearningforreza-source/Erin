@@ -21,6 +21,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem('erin-theme', theme);
     document.documentElement.setAttribute('data-theme', theme);
+    // Tailwind darkMode:'class' + our `.dark` vars need `class="dark"` on <html>.
+    document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
   const setTheme = useCallback((newTheme: Theme) => {
