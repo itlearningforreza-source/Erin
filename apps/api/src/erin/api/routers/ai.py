@@ -10,7 +10,6 @@ from erin.api.models import (
     ToolCallStatus
 )
 import json
-import secrets
 from erin.api.routers.auth import get_current_user
 
 router = APIRouter(tags=["ai"])
@@ -38,9 +37,8 @@ async def get_tools(current_user = Depends(get_current_user), db = Depends(get_s
 
 @router.post("/tools/execute", response_model=ToolCallResponse, status_code=status.HTTP_202_ACCEPTED)
 async def execute_tool(call: ToolCallRequest, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
-    # In a real implementation, this would execute the tool in a sandbox
-    call_id = secrets.token_urlsafe(16)
-    return ToolCallResponse(call_id=call_id, status="PENDING")
+    # Honest: no sandboxed tool executor is wired; do NOT fabricate PENDING.
+    raise HTTPException(status_code=501, detail="AI tool execution not implemented; no call created.")
 
 @router.get("/tools/calls/{call_id}", response_model=ToolCallStatus)
 async def get_tool_call(call_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
@@ -62,5 +60,5 @@ async def generate_report(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    report_id = secrets.token_urlsafe(16)
-    return {"report_id": report_id}
+    # Honest: no report generator is wired; do NOT fabricate report_id.
+    raise HTTPException(status_code=501, detail="AI report generation not implemented; no report created.")

@@ -8,7 +8,10 @@ from erin.api.core.config import settings
 
 # SQLite connection
 def get_sqlite_connection() -> sqlite3.Connection:
-    db_path = Path(settings.SQLITE_PATH)
+    # `~` in a user-provided path must expand to the real home directory.
+    # Without this, `SQLITE_PATH=~/.erin/...` silently creates a literal `~`
+    # directory in the CWD and shadows the real database with an empty one.
+    db_path = Path(os.path.expanduser(settings.SQLITE_PATH)).expanduser().resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     
     conn = sqlite3.connect(
@@ -39,15 +42,25 @@ def sqlite_transaction():
 
 # DuckDB connection
 def get_duckdb_connection() -> duckdb.DuckDBPyConnection:
-    db_path = Path(settings.DUCKDB_PATH)
+    # Expand `~` explicitly; never silently shadow the real DB with a CWD-local one.
+    db_path = Path(os.path.expanduser(settings.DUCKDB_PATH)).expanduser().resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     
     conn = duckdb.connect(str(db_path), read_only=False)
     conn.execute("SET memory_limit='2GB'")
     conn.execute("SET threads=4")
     conn.execute("SET preserve_insertion_order=false")
-    conn.execute("INSTALL parquet; LOAD parquet")
-    conn.execute("INSTALL arrow; LOAD arrow")
+    # parquet/arrow are built-in; INSTALL requires network and must not break
+    # offline startup. LOAD is harmless if the extension is already available.
+    for ext in ("parquet", "arrow"):
+        try:
+            conn.execute(f"LOAD {ext}")
+        except Exception:
+            try:
+                conn.execute(f"INSTALL {ext}; LOAD {ext}")
+            except Exception:
+                # Extension unavailable; parquet/arrow features degrade, not crash.
+                pass
     return conn
 
 # Initialize databases

@@ -36,7 +36,9 @@ class InstrumentBase(BaseModel):
     name: str
     asset_class: AssetClass
     primary_exchange: str
-    currency: CurrencyCode
+    # ISO-4217 currency code. Open string (not a closed enum) so valid real
+    # instruments (e.g. CHF, IDR, SGD) are never rejected; no fabrication.
+    currency: str
     country: str
     sector: Optional[str] = None
     industry: Optional[str] = None

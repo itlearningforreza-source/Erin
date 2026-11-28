@@ -82,7 +82,14 @@ async def get_instrument(figi: str, db = Depends(get_sqlite_db)):
         instrument = cursor.fetchone()
         if not instrument:
             raise HTTPException(status_code=404, detail="Instrument not found")
-        return InstrumentResponse(**dict(instrument))
+        inst = dict(instrument)
+        # `metadata` is stored as JSON text; parse it (never leak raw string).
+        if inst.get("metadata") and isinstance(inst["metadata"], str):
+            try:
+                inst["metadata"] = json.loads(inst["metadata"])
+            except (ValueError, TypeError):
+                inst["metadata"] = {}
+        return InstrumentResponse(**inst)
 
 @router.get("/{figi}/aliases")
 async def get_instrument_aliases(figi: str, db = Depends(get_sqlite_db)):

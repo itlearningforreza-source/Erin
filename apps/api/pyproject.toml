@@ -3,7 +3,7 @@ name = "erin-api"
 version = "0.1.0"
 description = "ERIN API package"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = ["erin-market_intel"]
 
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]

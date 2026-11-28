@@ -322,13 +322,9 @@ class BondPricer:
         return mapping.get(freq, 2)
     
     def _year_fraction(self, start: date, end: date, convention: DayCountConvention) -> Decimal:
-        days = (end - start).days
-        if convention == DayCountConvention.ACT_360:
-            return Decimal(str(days)) / Decimal('360')
-        elif convention == DayCountConvention.ACT_365:
-            return Decimal(str(days)) / Decimal('365')
-        else:
-            return Decimal(str(days)) / Decimal('365.25')
+        # Delegate to the canonical day-count implementation; do NOT silently
+        # treat 30/360, 30E/360, ACT/ACT as ACT/365.25.
+        return Bond(day_count=convention).year_fraction(start, end)
     
     def duration(
         self,
@@ -398,10 +394,10 @@ class BondPricer:
         settlement_date: date = None
     ) -> Decimal:
         """Calculate DV01 (dollar value of a basis point)."""
-        # Price at yield + 1bp
-        price_up, _ = self.price_from_yield(bond, yield_rate + Decimal('0.0001'))
-        price_down, _ = self.price_from_yield(bond, yield_rate - Decimal('0.0001'))
-        
+        # Price at yield + 1bp; honor `settlement_date` (do not default to today).
+        price_up, _ = self.price_from_yield(bond, yield_rate + Decimal('0.0001'), settlement_date)
+        price_down, _ = self.price_from_yield(bond, yield_rate - Decimal('0.0001'), settlement_date)
+
         return (price_down - price_up) / Decimal('2')
     
     def key_rate_duration(
@@ -411,22 +407,11 @@ class BondPricer:
         settlement_date: date = None
     ) -> Dict[int, Decimal]:
         """Calculate key rate durations for standard tenors."""
-        tenors = [1, 2, 3, 5, 7, 10, 20, 30]
-        key_rates = {}
-        
-        base_price, _ = self.price_from_yield(bond, yield_curve.get(10, Decimal('0.05')))
-        
-        for tenor in tenors:
-            if tenor in yield_curve:
-                # Shock this tenor by 1bp
-                shocked_curve = yield_curve.copy()
-                shocked_curve[tenor] = yield_curve[tenor] + Decimal('0.0001')
-                
-                # Reprice (simplified - would need full curve repricing)
-                # For now, approximate using duration
-                key_rates[tenor] = Decimal('0')
-        
-        return key_rates
+        # Honest: key-rate duration requires full curve repricing which is not
+        # implemented. Do NOT return a silently-zeroed map (false precision).
+        raise NotImplementedError(
+            "key_rate_duration is not implemented; no fabricated zero key rates."
+        )
 
 
 class YieldCurveBuilder:

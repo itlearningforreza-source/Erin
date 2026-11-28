@@ -4,7 +4,7 @@ from .instruments import router as instruments_router
 from .watchlists import router as watchlists_router
 from .companies import router as companies_router
 from .valuation import router as valuation_router
-from .portfolio import router as portfolio_router
+from .portfolios import router as portfolios_router
 from .risk import router as risk_router
 from .fixed_income import router as fixed_income_router
 from .derivatives import router as derivatives_router
@@ -19,7 +19,7 @@ __all__ = [
     "watchlists_router",
     "companies_router",
     "valuation_router",
-    "portfolio_router",
+    "portfolios_router",
     "risk_router",
     "fixed_income_router",
     "derivatives_router",

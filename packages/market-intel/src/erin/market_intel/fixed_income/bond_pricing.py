@@ -1,6 +1,14 @@
 """Bond Pricing Engine - Fixed income security valuation."""
 
-from .analytics import Bond, BondPricer, DayCountConvention, CouponFrequency, YieldCurveBuilder, YieldCurveMethod
+from .analytics import (
+    Bond,
+    BondPricer,
+    CouponFrequency,
+    DayCountConvention,
+    YieldCurveBuilder,
+    YieldCurveMethod,
+    create_bond_pricer,
+)
 
 # Re-export key classes
 BondPricingEngine = BondPricer

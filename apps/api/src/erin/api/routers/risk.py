@@ -54,9 +54,9 @@ async def calculate_var(
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    result_id = secrets.token_urlsafe(16)
-    # In a real implementation, this would queue a background job
-    return {"result_id": result_id, "status": "PENDING"}
+    # Honest: no VaR job pipeline is wired; do NOT fabricate result_id + PENDING.
+    # Use erin.market_intel.risk.var_engine directly on portfolio returns.
+    raise HTTPException(status_code=501, detail="VaR calculation endpoint not wired; no result created. Use erin.market_intel.risk.var_engine.")
 
 @router.get("/var/results/{result_id}", response_model=VaRResult)
 async def get_var_result(result_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
