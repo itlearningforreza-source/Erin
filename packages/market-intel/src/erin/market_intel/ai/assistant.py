@@ -1,21 +1,18 @@
 """AI Research Assistant - Main assistant orchestrating all capabilities."""
 
-import asyncio
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, date, timedelta
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Any, AsyncIterator, Callable
+from datetime import datetime, date
+from typing import Optional, List, Dict, Callable
 from enum import Enum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     pass
 
-from erin.market_intel.ai.rag import RAGPipeline, RAGConfig, GenerationMode, RetrievalStrategy
-from erin.market_intel.ai.tools import ToolRegistry, ToolExecutor, ApprovalManager, ToolDefinition, ToolCall, ToolSensitivity, SandboxProfile
-from erin.market_intel.macro.news import NewsIngestionPipeline, NewsArticle, NewsCategory, NewsSource
+from erin.market_intel.ai.rag import RAGPipeline, RAGConfig, GenerationMode
+from erin.market_intel.ai.tools import ToolRegistry, ToolExecutor, ApprovalManager
 from erin.market_intel.macro import NLPProcessor
 
 logger = logging.getLogger(__name__)
@@ -72,8 +69,8 @@ class AIAssistant:
         tool_registry: 'ToolRegistry' = None,
         enable_tools: bool = True
     ):
-        from erin.market_intel.ai.rag import RAGPipeline, RAGConfig
-        from erin.market_intel.ai.tools import ToolRegistry, ToolExecutor, ApprovalManager
+        from erin.market_intel.ai.rag import RAGConfig
+        from erin.market_intel.ai.tools import ToolRegistry
         
         self.rag_config = rag_config or RAGConfig()
         self.rag = RAGPipeline(self.rag_config)
@@ -179,7 +176,6 @@ class AIAssistant:
     async def _analysis_mode(self, conv: Conversation, message: str) -> str:
         """Financial analysis mode."""
         # Check if asking about specific ticker
-        from erin.market_intel.macro import NLPProcessor
         nlp = NLPProcessor()
         tickers = await nlp.extract_tickers(message)
         
@@ -199,7 +195,6 @@ class AIAssistant:
     async def _report_mode(self, conv: Conversation, message: str) -> str:
         """Report generation mode."""
         # Extract topic and tickers
-        from erin.market_intel.macro import NLPProcessor
         nlp = NLPProcessor()
         tickers = await nlp.extract_tickers(message)
         

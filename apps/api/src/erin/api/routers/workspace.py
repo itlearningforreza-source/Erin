@@ -1,15 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict
 from typing import List, Optional, Dict, Any
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import datetime
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import NotebookResponse, NotebookBase, NotebookCell, KernelSpec
 import json
 import secrets
 from erin.api.routers.auth import get_current_user
-from typing import Optional
 
 router = APIRouter(tags=["workspace"])
 

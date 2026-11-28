@@ -4,25 +4,17 @@ import asyncio
 import logging
 
 import pandas as pd
-from datetime import datetime, date
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, AsyncIterator, TYPE_CHECKING
-from decimal import Decimal
+from datetime import datetime
+from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    import fredapi
+    pass
 
 from erin.market_intel.domain.interfaces import (
-    MarketDataProvider,
     ProviderId,
     AssetClass,
     DataFrequency,
     InstrumentId,
-    Quote,
-    Price,
-    Bar,
-    MarketCalendar,
-    MarketDataProvider,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,7 +30,6 @@ class FREDProvider:
 
     @property
     def provider_id(self):
-        from erin.market_intel.domain.interfaces import ProviderId
         return ProviderId.FRED
 
     @property
@@ -47,12 +38,10 @@ class FREDProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.FX, AssetClass.FIXED_INCOME, AssetClass.COMMODITY]
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return [DataFrequency.DAY, DataFrequency.WEEK, DataFrequency.MONTH, DataFrequency.QUARTER, DataFrequency.YEAR]
 
     @property
@@ -81,7 +70,6 @@ class FREDProvider:
 
     @property
     def provider_id(self):
-        from erin.market_intel.domain.interfaces import ProviderId
         return ProviderId.FRED
 
     @property
@@ -90,12 +78,10 @@ class FREDProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.FX, AssetClass.FIXED_INCOME, AssetClass.COMMODITY]
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return [DataFrequency.DAY, DataFrequency.WEEK, DataFrequency.MONTH, DataFrequency.QUARTER, DataFrequency.YEAR]
 
     @property
@@ -160,7 +146,7 @@ class FREDProvider:
             data = fred.get_series(series_id, observation_start=start, observation_end=end)
             
             if data is not None and len(data) > 0:
-                from erin.market_intel.domain.interfaces import Bar, InstrumentId, ProviderId, DataFrequency
+                from erin.market_intel.domain.interfaces import Bar, ProviderId, DataFrequency
                 from decimal import Decimal
                 
                 bars = []
@@ -211,7 +197,6 @@ class FREDProvider:
         return True  # FRED API key recommended for higher limits
 
     def _to_instrument_id(self, series_id: str):
-        from erin.market_intel.domain.interfaces import InstrumentId
         return InstrumentId(
             figi=f"FRED_{series_id}",
             composite_ticker=series_id,
@@ -279,7 +264,6 @@ class FREDProvider:
 
     @property
     def provider_id(self):
-        from erin.market_intel.domain.interfaces import ProviderId
         return ProviderId.FRED
 
     @property
@@ -288,12 +272,10 @@ class FREDProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.FX, AssetClass.FIXED_INCOME, AssetClass.COMMODITY]
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return [DataFrequency.DAY, DataFrequency.WEEK, DataFrequency.MONTH, DataFrequency.QUARTER, DataFrequency.YEAR]
 
     @property
@@ -332,7 +314,6 @@ class FREDProvider:
 
     @property
     def provider_id(self):
-        from erin.market_intel.domain.interfaces import ProviderId
         return ProviderId.FRED
 
     @property
@@ -341,12 +322,10 @@ class FREDProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.FX, AssetClass.FIXED_INCOME, AssetClass.COMMODITY]
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return [DataFrequency.DAY, DataFrequency.WEEK, DataFrequency.MONTH, DataFrequency.QUARTER, DataFrequency.YEAR]
 
     @property

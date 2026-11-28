@@ -1,14 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import date, datetime
-from decimal import Decimal
 
 from erin.api.core.database import get_duckdb_db, get_sqlite_db, sqlite_transaction
-from erin.api.core.config import settings
-from erin.api.models import (
-    AssetClass, CurrencyCode, Quote, QuoteBatch, Bar, InstrumentBase, InstrumentSearch
-)
 from fastapi import WebSocket
 
 router = APIRouter(prefix="", tags=["market-data"])

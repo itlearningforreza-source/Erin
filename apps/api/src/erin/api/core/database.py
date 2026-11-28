@@ -798,8 +798,17 @@ async def init_db():
         )
     """)
 
+    # Versioned, non-destructive schema migrations (LEAN standard sec 4/5).
+    # `schema_version` lives in SQLite. `conn` here may be the DuckDB conn;
+    # use a dedicated SQLite connection. Never auto-destructive.
+    from erin.api.core.migrations import apply_migrations, MIGRATIONS
+    _mig_conn = get_sqlite_connection()
+    try:
+        apply_migrations(_mig_conn, MIGRATIONS)
+    finally:
+        _mig_conn.close()
+
 # Database dependency for FastAPI
-from fastapi import Depends
 from typing import Generator
 
 def get_sqlite_db() -> Generator[sqlite3.Connection, None, None]:

@@ -1,6 +1,5 @@
 """Unit tests for Source Registry."""
 
-import asyncio
 import tempfile
 import pytest
 import sys

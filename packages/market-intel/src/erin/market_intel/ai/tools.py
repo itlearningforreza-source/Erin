@@ -8,12 +8,11 @@ import ipaddress
 import socket
 import urllib.parse
 from dataclasses import dataclass, field
-from datetime import datetime, date, timedelta
+from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Any, Callable
+from typing import Optional, List, Dict, Any
 from enum import Enum
 from typing import TYPE_CHECKING
-import asyncio
 
 if TYPE_CHECKING:
     pass
@@ -22,8 +21,7 @@ from erin.market_intel.quant.optimization import OptimizationEngine, Optimizatio
 from erin.market_intel.risk import VaREngine, VaRMethod, VaRConfig
 from erin.market_intel.quant.monte_carlo import MonteCarloEngine, MCConfig, MonteCarloModel
 # no factor-model imports; run_factor_analysis is honestly not implemented
-from erin.market_intel.macro import EconomicCalendar, NLPProcessor
-from erin.market_intel.trading.backtest import EventDrivenBacktester, BacktestConfig, BacktestMode
+from erin.market_intel.macro import NLPProcessor
 from erin.data_infra.storage.sqlite import get_sqlite_storage
 
 logger = logging.getLogger(__name__)
@@ -586,7 +584,6 @@ class ToolExecutor:
         }
     
     async def _calculate_var(self, inputs: Dict) -> Dict:
-        from erin.market_intel.risk import VaREngine, VaRMethod, VaRConfig
         from decimal import Decimal
         import numpy as np
         
@@ -654,7 +651,6 @@ class ToolExecutor:
         }
     
     async def _optimize_portfolio(self, inputs: Dict) -> Dict:
-        from erin.market_intel.quant.optimization import OptimizationEngine, OptimizationMethod, OptimizationConfig
         import numpy as np
         
         symbols = inputs["symbols"]
@@ -689,7 +685,6 @@ class ToolExecutor:
         )
     
     async def _run_monte_carlo(self, inputs: Dict) -> Dict:
-        from erin.market_intel.quant.monte_carlo import MonteCarloEngine, MCConfig, MonteCarloModel
         
         model = MonteCarloModel(inputs["model"])
         params = inputs["parameters"]
@@ -733,7 +728,6 @@ class ToolExecutor:
         }
     
     async def _analyze_text(self, inputs: Dict) -> Dict:
-        from erin.market_intel.macro import NLPProcessor
         
         nlp = NLPProcessor()
         text = inputs["text"]
@@ -755,7 +749,6 @@ class ToolExecutor:
     
     async def _query_database(self, inputs: Dict) -> Dict:
         """Read-only, single-SELECT query. No injection; no LIMIT injection."""
-        from erin.data_infra.storage.sqlite import get_sqlite_storage
 
         query = inputs["query"]
         params = inputs.get("params", ())
@@ -844,7 +837,6 @@ class ToolExecutor:
     
     def _store_audit(self, call: ToolCall):
         """Store audit record."""
-        from erin.data_infra.storage.sqlite import get_sqlite_storage
         sqlite = get_sqlite_storage()
         
         record = call.to_audit_record()

@@ -10,18 +10,17 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional, Callable, Awaitable
-from collections import defaultdict
 
 import structlog
 
-from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority, AgentStatus
+from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, TaskPriority, AgentStatus
 from erin.ai_intelligence.agents.discovery import DiscoveryAgent, DiscoveryAgentConfig
 from erin.ai_intelligence.agents.acquisition import AcquisitionAgent, AcquisitionAgentConfig
 from erin.ai_intelligence.agents.verification import VerificationAgent, VerificationAgentConfig
 from erin.ai_intelligence.agents.extraction import ExtractionAgent, ExtractionAgentConfig
 from erin.ai_intelligence.agents.knowledge import KnowledgeAgent, KnowledgeAgentConfig
 from erin.ai_intelligence.agents.research import ResearchAgent, ResearchAgentConfig
-from erin.ai_intelligence.agents.monitoring import MonitoringAgent, MonitoringAgentConfig, Alert, AlertSeverity
+from erin.ai_intelligence.agents.monitoring import MonitoringAgent, MonitoringAgentConfig
 from erin.data_core import SourceRegistry, DataIntegrityEngine, DocumentPipeline
 from erin.ai_intelligence import KnowledgeBase
 

@@ -5,7 +5,6 @@ import sys
 sys.path.insert(0, '/home/rezaahmadkhairuddin/ERIN/packages/data-core/src')
 
 from erin.data_core import (
-    DocumentPipeline,
     DocumentDetector,
     DocumentType,
     FinancialStatementParser,

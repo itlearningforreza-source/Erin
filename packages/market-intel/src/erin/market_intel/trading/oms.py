@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Callable
+from typing import Optional, List, Dict, Callable
 from enum import Enum
 from typing import TYPE_CHECKING
 
@@ -397,21 +397,21 @@ class OrderManager:
         for handler in self._order_handlers:
             try:
                 handler('created', order)
-            except Exception as e:
+            except Exception:
                 pass  # Log error
     
     def _notify_order_update(self, order: Order):
         for handler in self._order_handlers:
             try:
                 handler('update', order)
-            except Exception as e:
+            except Exception:
                 pass
     
     def _notify_execution(self, execution: ExecutionReport):
         for handler in self._execution_handlers:
             try:
                 handler(execution)
-            except Exception as e:
+            except Exception:
                 pass
 
 

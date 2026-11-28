@@ -1,14 +1,12 @@
 """Economic Calendar - Event scheduling and tracking."""
 
-import asyncio
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, date, time, timedelta
+from datetime import datetime, date, timedelta
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from enum import Enum
 from typing import TYPE_CHECKING
-import json
 
 if TYPE_CHECKING:
     pass

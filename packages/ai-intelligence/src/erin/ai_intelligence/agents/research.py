@@ -4,11 +4,11 @@ Performs financial research and analysis.
 """
 
 import asyncio
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
+from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission
 from erin.ai_intelligence import KnowledgeBase
 from erin.data_core import SourceRegistry
 
@@ -206,7 +206,6 @@ class ResearchAgent(BaseAgent):
     
     async def _generate_report(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Generate a research report."""
-        import uuid
         
         report = ResearchReport(
             title=payload.get("title", "Research Report"),

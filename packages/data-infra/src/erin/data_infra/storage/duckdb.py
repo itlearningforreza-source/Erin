@@ -4,13 +4,11 @@ import duckdb
 import logging
 from pathlib import Path
 from datetime import datetime, date
-from decimal import Decimal
 from typing import Optional, List, Dict, Any, Generator, Union
 from contextlib import contextmanager
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from erin.data_infra.storage.interfaces import StorageBackend
 
 logger = logging.getLogger(__name__)
 

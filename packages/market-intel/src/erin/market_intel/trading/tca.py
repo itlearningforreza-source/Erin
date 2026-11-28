@@ -1,14 +1,11 @@
 """Transaction Cost Analysis - Slippage, market impact, and execution quality."""
 
-import numpy as np
-import pandas as pd
 from dataclasses import dataclass, field
-from datetime import datetime, date, timedelta
+from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Optional, List, Dict, Tuple
 from enum import Enum
 from typing import TYPE_CHECKING
-import scipy.stats as stats
 
 if TYPE_CHECKING:
     from erin.market_intel.trading.backtest import Trade

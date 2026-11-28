@@ -6,7 +6,6 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional, List, Dict, Any, AsyncIterator
 from enum import Enum
-import asyncio
 
 
 class ProviderId(str, Enum):

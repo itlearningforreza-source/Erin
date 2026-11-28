@@ -2,13 +2,10 @@
 
 import numpy as np
 import scipy.stats as stats
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
+from typing import List, Dict
 from dataclasses import dataclass
 from enum import Enum
-import math
 
-from erin.market_intel.domain.interfaces import CurrencyCode
 
 
 class DistributionType(str, Enum):
@@ -252,7 +249,7 @@ class DistributionEngine:
             try:
                 fit_result = self.fit(data, dist_type)
                 results.append(fit_result)
-            except Exception as e:
+            except Exception:
                 pass  # Skip failed fits
         
         # Sort by AIC (lower is better)

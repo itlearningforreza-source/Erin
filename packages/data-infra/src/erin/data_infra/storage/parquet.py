@@ -2,14 +2,12 @@
 
 import logging
 from pathlib import Path
-from datetime import datetime, date
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from datetime import datetime
+from typing import List, Dict, Any, Optional
 from typing import TYPE_CHECKING
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pyarrow.dataset as ds
-import pyarrow.compute as pc
 import pandas as pd
 
 if TYPE_CHECKING:
@@ -214,7 +212,6 @@ class ParquetStorage:
     
     def get_partition_stats(self, table_name: str) -> Dict[str, Any]:
         """Get statistics about partitions."""
-        import pandas as pd
         
         dataset = self._get_dataset(table_name)
         if dataset is None:

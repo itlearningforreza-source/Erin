@@ -1,21 +1,15 @@
 """Monitoring - Metrics collection, aggregation, and export."""
 
 import asyncio
-import hashlib
 import logging
 import time
-import uuid
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal
 from enum import Enum
-from typing import Any, Dict, List, Optional, Any, Callable, TYPE_CHECKING
-import asyncio
+from typing import Dict, List, Optional, Callable, TYPE_CHECKING
 import threading
-import time
 import json
-import statistics
 
 if TYPE_CHECKING:
     pass

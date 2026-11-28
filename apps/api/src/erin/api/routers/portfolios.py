@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from datetime import date, datetime
-from decimal import Decimal
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import (
     PortfolioResponse, PortfolioCreate, PositionResponse, PositionBase,
-    TransactionBase, TransactionResponse, VaRModelResponse, VaRMethod, VaRResult
+    TransactionBase, TransactionResponse
 )
 import secrets
 from erin.api.routers.auth import get_current_user

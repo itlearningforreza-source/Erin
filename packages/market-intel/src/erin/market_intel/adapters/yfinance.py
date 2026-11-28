@@ -4,12 +4,11 @@ import asyncio
 import logging
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, AsyncIterator
+from typing import Optional, List, Dict, Any
 import yfinance as yf
 import pandas as pd
 
 from erin.market_intel.domain.interfaces import (
-    MarketDataProvider,
     ProviderId,
     AssetClass,
     DataFrequency,
@@ -17,8 +16,6 @@ from erin.market_intel.domain.interfaces import (
     Quote,
     Price,
     Bar,
-    MarketCalendar,
-    MarketDataProvider,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,7 +30,6 @@ class YFinanceProvider:
 
     @property
     def provider_id(self):
-        from erin.market_intel.domain.interfaces import ProviderId
         return ProviderId.YFINANCE
 
     @property
@@ -42,7 +38,6 @@ class YFinanceProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.EQUITY, AssetClass.FUND, AssetClass.CRYPTO, AssetClass.FX]
 
     @property
@@ -70,7 +65,6 @@ class YFinanceProvider:
             return False
 
     def _to_instrument_id(self, symbol: str):
-        from erin.market_intel.domain.interfaces import InstrumentId
         return InstrumentId(
             figi=f"FIGI_{symbol}",
             composite_ticker=symbol,
@@ -78,7 +72,7 @@ class YFinanceProvider:
         )
 
     def _to_quote(self, symbol: str, info: Dict) -> 'Quote':
-        from erin.market_intel.domain.interfaces import Quote, Price, InstrumentId, ProviderId
+        from erin.market_intel.domain.interfaces import Quote, ProviderId
         from decimal import Decimal
         from datetime import datetime
         
@@ -98,9 +92,7 @@ class YFinanceProvider:
         )
 
     def _to_bar(self, symbol: str, row: Any, freq):
-        from erin.market_intel.domain.interfaces import Bar, InstrumentId, ProviderId, DataFrequency
-        from decimal import Decimal
-        import pandas as pd
+        from erin.market_intel.domain.interfaces import ProviderId, DataFrequency
         
         instrument_id = self._to_instrument_id(symbol)
         
@@ -178,7 +170,7 @@ class YFinanceProvider:
                 ticker = yf.Ticker(symbol)
                 info = ticker.info
                 if info:
-                    from erin.market_intel.domain.interfaces import Quote, Price, InstrumentId, ProviderId
+                    from erin.market_intel.domain.interfaces import Quote, Price, ProviderId
                     from decimal import Decimal
                     from datetime import datetime
                     
@@ -266,7 +258,6 @@ class YFinanceProvider:
         return mapping.get(freq.value if hasattr(freq, 'value') else str(freq), '1d')
 
     def _to_instrument_id(self, symbol: str):
-        from erin.market_intel.domain.interfaces import InstrumentId
         return InstrumentId(
             figi=f"FIGI_{symbol}",
             composite_ticker=symbol,
@@ -274,9 +265,7 @@ class YFinanceProvider:
         )
 
     def _to_bar(self, symbol: str, row: Any, freq):
-        from erin.market_intel.domain.interfaces import Bar, InstrumentId, ProviderId, DataFrequency
-        from decimal import Decimal
-        import pandas as pd
+        from erin.market_intel.domain.interfaces import ProviderId, DataFrequency
         
         instrument_id = self._to_instrument_id(symbol)
         
@@ -307,7 +296,7 @@ class YFinanceProvider:
         )
 
     def _to_quote(self, symbol: str, info: Dict) -> 'Quote':
-        from erin.market_intel.domain.interfaces import Quote, Price, InstrumentId, ProviderId
+        from erin.market_intel.domain.interfaces import Quote, ProviderId
         from decimal import Decimal
         from datetime import datetime
         

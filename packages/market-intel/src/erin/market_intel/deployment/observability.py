@@ -1,17 +1,12 @@
 """Observability - Distributed tracing, metrics, and alerting."""
 
 import asyncio
-import hashlib
 import logging
 import time
 import uuid
-from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from decimal import Decimal
-from enum import Enum
-from typing import Any, Dict, List, Optional, Any, Callable, TYPE_CHECKING
-import asyncio
+from datetime import datetime
+from typing import Dict, List, Optional, Callable, TYPE_CHECKING
 import threading
 from contextlib import asynccontextmanager
 

@@ -2,16 +2,15 @@
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Optional
 from typing import TYPE_CHECKING
 from enum import Enum
 import uuid
 
 if TYPE_CHECKING:
-    from erin.data_infra.storage.sqlite import SQLiteStorage
-    from erin.market_intel.domain.interfaces import Quote, CurrencyCode
+    from erin.market_intel.domain.interfaces import Quote
 
 logger = logging.getLogger(__name__)
 

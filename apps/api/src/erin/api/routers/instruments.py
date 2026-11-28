@@ -1,14 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Optional, Dict, Any
 import json
-from datetime import date, datetime
-from decimal import Decimal
-from enum import Enum
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import (
-    AssetClass, InstrumentBase, InstrumentCreate, InstrumentResponse, InstrumentSearch
+    AssetClass, InstrumentResponse
 )
 
 router = APIRouter(prefix="", tags=["instruments"])

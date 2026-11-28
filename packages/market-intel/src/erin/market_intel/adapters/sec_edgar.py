@@ -2,18 +2,15 @@
 
 import asyncio
 import logging
-import re
-from datetime import datetime, date
+from datetime import date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, AsyncIterator
+from typing import Optional, List, Dict, Any
 from typing import TYPE_CHECKING
 import aiohttp
-import zipfile
-import io
 import xml.etree.ElementTree as ET
 
 if TYPE_CHECKING:
-    from erin.market_intel.domain.interfaces import InstrumentId
+    pass
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +55,6 @@ class SECEdgarProvider:
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return []
 
     @property
@@ -103,7 +99,6 @@ class SECEdgarProvider:
 
     @property
     def supported_frequencies(self):
-        from erin.market_intel.domain.interfaces import DataFrequency
         return []
 
     @property

@@ -1,9 +1,7 @@
 """ERIN Core Configuration."""
 
-import os
 from functools import lru_cache
-from typing import List, Optional
-from pydantic import Field
+from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

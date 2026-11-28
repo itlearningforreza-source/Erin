@@ -16,8 +16,7 @@ from erin.ai_intelligence.agents import (
     DiscoveryAgentConfig,
     AcquisitionAgent,
     AcquisitionAgentConfig,
-    AgentOrchestrator,
-    OrchestratorConfig
+    AgentOrchestrator
 )
 from erin.data_core import SourceRegistry
 

@@ -2,12 +2,9 @@
 
 import logging
 import logging.config
-import sys
 import json
 import os
 from datetime import datetime
-from typing import Any, Dict, Any
-from logging.handlers import RotatingFileHandler, TimedRotatingFileHandler
 
 
 class JSONFormatter(logging.Formatter):

@@ -2,12 +2,11 @@
 
 import numpy as np
 import scipy.stats as stats
-import scipy.optimize as optimize
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
-from datetime import date, datetime
+from datetime import date
 from typing import TYPE_CHECKING
 import math
 

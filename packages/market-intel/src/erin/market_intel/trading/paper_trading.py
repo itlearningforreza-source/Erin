@@ -4,13 +4,11 @@ import asyncio
 import uuid
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, date, time, timedelta
+from datetime import datetime, time
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Callable, Optional
+from typing import List, Dict, Callable, Optional
 from enum import Enum
 from typing import TYPE_CHECKING
-from collections import deque
-import threading
 
 if TYPE_CHECKING:
     pass
@@ -210,7 +208,7 @@ class SimulatedMarket:
             for callback in self.subscribers:
                 try:
                     await callback(snapshot)
-                except Exception as e:
+                except Exception:
                     pass
 
 

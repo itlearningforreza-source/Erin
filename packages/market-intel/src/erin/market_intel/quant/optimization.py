@@ -2,14 +2,11 @@
 
 import numpy as np
 import scipy.optimize as optimize
-import scipy.linalg as linalg
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple, Callable
+from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
-import warnings
 
-from erin.market_intel.quant.factor_models import FactorModelEngine, RiskDecomposition
+from erin.market_intel.quant.factor_models import FactorModelEngine
 
 
 class OptimizationMethod(str, Enum):
@@ -417,7 +414,7 @@ class OptimizationEngine:
         )
         
         # Hierarchical clustering
-        from scipy.cluster.hierarchy import linkage, dendrogram
+        from scipy.cluster.hierarchy import linkage
         from scipy.spatial.distance import squareform
         
         # Distance matrix

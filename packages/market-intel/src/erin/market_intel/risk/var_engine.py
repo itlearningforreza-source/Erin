@@ -6,13 +6,12 @@ from decimal import Decimal
 from typing import Optional, List, Dict, Any, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
-from datetime import date, datetime
+from datetime import date
 from typing import TYPE_CHECKING
 import warnings
 
 if TYPE_CHECKING:
-    from erin.market_intel.quant import DistributionEngine, MonteCarloEngine, MCConfig, MonteCarloModel
-    from erin.market_intel.quant.optimization import OptimizationEngine
+    pass
 
 
 class VaRMethod(str, Enum):

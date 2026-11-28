@@ -7,12 +7,9 @@ import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from decimal import Decimal
+from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Any, Callable, TYPE_CHECKING
-import asyncio
-import statistics
+from typing import Dict, List, Optional, Callable, TYPE_CHECKING
 
 if TYPE_CHECKING:
     pass
@@ -389,7 +386,7 @@ class CircuitBreaker:
             
             await self._on_success()
             return result
-        except Exception as e:
+        except Exception:
             await self._on_failure()
             raise
 

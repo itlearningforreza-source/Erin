@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from typing import TYPE_CHECKING
 from enum import Enum
 
@@ -12,10 +12,7 @@ if TYPE_CHECKING:
     pass
 
 from erin.market_intel.domain.interfaces import (
-    InstrumentId,
     AssetClass,
-    CurrencyCode,
-    ProviderId,
 )
 
 logger = logging.getLogger(__name__)

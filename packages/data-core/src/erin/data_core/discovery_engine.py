@@ -4,15 +4,10 @@ Discovers new financial data sources from official APIs, RSS feeds, sitemaps, an
 """
 
 import asyncio
-import hashlib
-import json
-import logging
 import re
-import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone, timedelta
-from pathlib import Path
-from typing import Any, Optional, List, Dict, Set, Callable, Awaitable
+from datetime import datetime, timezone
+from typing import Optional, List, Dict, Callable, Awaitable
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
 
@@ -29,8 +24,7 @@ from erin.data_core.source_registry import (
     AuthenticationType,
     LicensingClassification,
     OperationalStatus,
-    SourceConfiguration,
-    INDONESIA_DEFAULT_SOURCES
+    SourceConfiguration
 )
 
 logger = structlog.get_logger(__name__)

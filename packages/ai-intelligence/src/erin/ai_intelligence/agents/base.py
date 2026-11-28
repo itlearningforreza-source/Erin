@@ -4,14 +4,12 @@ Foundation for all autonomous agents with permissions, task queues, and resource
 """
 
 import asyncio
-import json
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Optional, List, Dict, Callable, Awaitable
-from collections import deque
 
 import structlog
 

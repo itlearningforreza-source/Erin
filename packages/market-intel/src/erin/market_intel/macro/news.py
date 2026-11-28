@@ -7,12 +7,10 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, date, timedelta
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional, Callable, Tuple
+from typing import List, Dict, Any, Optional, Callable, Tuple
 from enum import Enum
 from typing import TYPE_CHECKING
-from collections import deque
 import feedparser
-import asyncio
 
 if TYPE_CHECKING:
     pass

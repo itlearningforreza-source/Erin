@@ -1,12 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status, Body
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
-from datetime import date, datetime
-from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, status, Body
+from typing import List, Dict, Any
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import (
-    RAGQuery, RAGResult, RAGQueryResponse, ToolCallRequest, ToolCallResponse,
+    RAGQuery, RAGQueryResponse, ToolCallRequest, ToolCallResponse,
     ToolCallStatus
 )
 import json

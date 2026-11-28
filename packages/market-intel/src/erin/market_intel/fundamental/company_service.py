@@ -1,10 +1,8 @@
 """Company Profile Service - CRUD for company profiles with SEC EDGAR integration."""
 
-import asyncio
 import logging
 from datetime import datetime, date
-from decimal import Decimal
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

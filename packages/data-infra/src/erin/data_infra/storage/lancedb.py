@@ -1,13 +1,11 @@
 """LanceDB Vector Storage - Embedded vector database for RAG."""
 
-import asyncio
 import logging
 from datetime import datetime
-from typing import Optional, List, Dict, Any, List
+from typing import Optional, Dict, Any, List
 from typing import TYPE_CHECKING
 import lancedb
 import pyarrow as pa
-import numpy as np
 
 if TYPE_CHECKING:
     import lancedb
@@ -80,7 +78,6 @@ class LanceDBVectorStorage:
             timestamps.append(datetime.utcnow())
         
         # Create Arrow table
-        import pyarrow as pa
         data = pa.table({
             "id": pa.array(ids),
             "vector": pa.chunked_array([[pa.array(emb, type=pa.float32()) for emb in vectors]]),

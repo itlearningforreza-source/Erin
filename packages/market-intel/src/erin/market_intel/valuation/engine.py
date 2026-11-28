@@ -2,15 +2,13 @@
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date, datetime
 from decimal import Decimal, getcontext
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from enum import Enum
 from typing import TYPE_CHECKING
-import math
 
 if TYPE_CHECKING:
-    from erin.market_intel.domain.interfaces import CurrencyCode
+    pass
 
 logger = logging.getLogger(__name__)
 

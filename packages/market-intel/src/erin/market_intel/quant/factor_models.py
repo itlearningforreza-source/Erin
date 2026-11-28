@@ -2,16 +2,14 @@
 
 import numpy as np
 import scipy.stats as stats
-import scipy.optimize as optimize
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 import warnings
 
 if TYPE_CHECKING:
-    import pandas as pd
+    pass
 
 
 class FactorModelType(str, Enum):
@@ -454,7 +452,7 @@ class FactorModelEngine:
                     'r_squared': result.r_squared,
                     'n_obs': result.n_observations
                 })
-            except Exception as e:
+            except Exception:
                 pass
         
         return results
@@ -472,7 +470,7 @@ class FactorModelEngine:
             try:
                 result = self.run_regression(returns, factor_names, config)
                 results[asset_id] = result
-            except Exception as e:
+            except Exception:
                 pass
         return results
     

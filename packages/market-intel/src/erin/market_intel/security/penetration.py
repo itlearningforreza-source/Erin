@@ -1,28 +1,21 @@
 """Penetration Testing & Vulnerability Scanning - Security testing framework."""
 
 import asyncio
-import hashlib
 import json
 import logging
 import secrets
 import socket
 import ssl
-import subprocess
 import threading
-import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from decimal import Decimal
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Callable, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
 import nmap
-import requests
 import re
-import os
-from urllib.parse import urljoin, urlparse, parse_qs, urlencode, urlunparse
+from urllib.parse import urljoin, urlparse
 import aiohttp
-import yaml
 
 if TYPE_CHECKING:
     pass
@@ -395,7 +388,7 @@ class WebAppScanner(BaseScanner):
                                 for link in self._extract_links(content, base_url):
                                     if link not in visited:
                                         to_visit.append((link, depth + 1))
-                except Exception as e:
+                except Exception:
                     pass
 
         return pages
@@ -810,7 +803,6 @@ class ConfigurationScanner(BaseScanner):
 
     async def _check_docker_compose(self, file_path: Path) -> List[Vulnerability]:
         vulns = []
-        import yaml
         try:
             data = yaml.safe_load(file_path.read_text())
             services = data.get("services", {})
@@ -903,7 +895,6 @@ class ConfigurationScanner(BaseScanner):
 
     async def _check_k8s(self, file_path: Path) -> List[Vulnerability]:
         vulns = []
-        import yaml
         try:
             docs = list(yaml.safe_load_all(file_path.read_text()))
             for doc in docs:
@@ -956,7 +947,6 @@ class ConfigurationScanner(BaseScanner):
         return vulns
 
     async def _check_helm_values(self, file_path: Path) -> List[Vulnerability]:
-        import yaml
         vulns = []
         data = yaml.safe_load(file_path.read_text())
         # Check for common insecure defaults
@@ -964,7 +954,6 @@ class ConfigurationScanner(BaseScanner):
 
     async def _check_github_actions(self, file_path: Path) -> List[Vulnerability]:
         vulns = []
-        import yaml
         try:
             data = yaml.safe_load(file_path.read_text())
             jobs = data.get("jobs", {})
@@ -1056,7 +1045,7 @@ class SecretScanner:
                         remediation="Remove secret from code, use secret management",
                         scanner="secret_scan",
                     ))
-        except Exception as e:
+        except Exception:
             pass
         return vulns
 

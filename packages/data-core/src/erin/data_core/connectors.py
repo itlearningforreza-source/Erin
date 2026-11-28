@@ -8,14 +8,11 @@ import csv
 import hashlib
 import io
 import json
-import logging
-import mimetypes
-import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, List, Dict, AsyncIterator, Callable, Awaitable, Union
+from typing import Any, Optional, List, Dict
 from urllib.parse import urljoin, urlparse
 
 import aiohttp

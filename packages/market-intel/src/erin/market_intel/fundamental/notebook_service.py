@@ -1,11 +1,10 @@
 """Research Notebook Service - Jupyter kernel integration for financial research."""
 
-import asyncio
 import logging
 import json
 import uuid
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Any
+from typing import Optional, List, Dict, Any
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

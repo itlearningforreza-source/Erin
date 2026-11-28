@@ -1,17 +1,13 @@
 """Market Data Service - Central service for all market data operations."""
 
-import asyncio
 import logging
-from datetime import datetime, date, timedelta
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Dict, AsyncIterator
+from datetime import date
+from typing import Optional, List, Any, Dict, AsyncIterator
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from erin.market_intel.adapters.base import MarketDataProvider
     from erin.market_intel.domain.interfaces import (
-        Quote, Bar, InstrumentId, MarketCalendar,
-        ProviderId, DataFrequency
+        Quote
     )
 
 logger = logging.getLogger(__name__)

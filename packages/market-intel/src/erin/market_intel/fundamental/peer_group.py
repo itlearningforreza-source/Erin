@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

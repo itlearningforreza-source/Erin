@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from enum import Enum
 from typing import TYPE_CHECKING
 

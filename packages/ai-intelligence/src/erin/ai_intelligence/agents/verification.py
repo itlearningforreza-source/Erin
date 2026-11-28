@@ -5,9 +5,9 @@ Validates data quality and integrity.
 
 import asyncio
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
+from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission
 from erin.data_core import DataIntegrityEngine, SourceRegistry
 
 

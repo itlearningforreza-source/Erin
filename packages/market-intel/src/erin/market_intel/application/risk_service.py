@@ -1,20 +1,17 @@
 """Risk Management Service - VaR, Stress Testing, and Risk Analytics."""
 
-import asyncio
 import logging
 import numpy as np
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple
 from enum import Enum
 from typing import TYPE_CHECKING
 from scipy import stats
-import numpy as np
 
 if TYPE_CHECKING:
     from erin.data_infra.storage.duckdb import DuckDBStorage
-    from erin.market_intel.domain.interfaces import Quote
 
 logger = logging.getLogger(__name__)
 

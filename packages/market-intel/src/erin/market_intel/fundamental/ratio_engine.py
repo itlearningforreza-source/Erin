@@ -1,13 +1,11 @@
 """Financial Ratio Engine - Comprehensive financial ratio calculations."""
 
-import asyncio
 import logging
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any
 from typing import TYPE_CHECKING
 from enum import Enum
-import math
 
 if TYPE_CHECKING:
     from erin.market_intel.fundamental.financial_statements_service import FinancialStatementsService

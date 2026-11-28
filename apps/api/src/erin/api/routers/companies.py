@@ -1,14 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
-from datetime import date, datetime
-from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Optional, Dict, Any
+from datetime import date
 import json
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import (
-    CompanyResponse, CompanyCreate, FinancialStatementBase, FinancialStatementResponse,
-    FinancialRatio, ValuationModelResponse, ValuationModelType, ValuationRunRequest, ValuationRunResponse
+    CompanyResponse
 )
 
 router = APIRouter(prefix="", tags=["companies"])

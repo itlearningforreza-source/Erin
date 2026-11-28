@@ -3,13 +3,13 @@
 import asyncio
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
-from typing import Optional, List, Dict, Any, Callable
+from datetime import datetime, timedelta
+from typing import Optional, List, Dict, Any
 from enum import Enum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from erin.data_infra.ingestion.pipeline import IngestionPipeline, IngestionJob, JobPriority
+    from erin.data_infra.ingestion.pipeline import IngestionPipeline
 
 logger = logging.getLogger(__name__)
 

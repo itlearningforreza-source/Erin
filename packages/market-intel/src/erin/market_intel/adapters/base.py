@@ -4,14 +4,12 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, date
-from decimal import Decimal
+from datetime import datetime
 from typing import Optional, List, Dict, Any, AsyncIterator
-from enum import Enum
 
 from erin.market_intel.domain.interfaces import (
     Quote, Bar, InstrumentId, MarketCalendar,
-    ProviderId, AssetClass, DataFrequency
+    AssetClass, DataFrequency
 )
 
 logger = logging.getLogger(__name__)

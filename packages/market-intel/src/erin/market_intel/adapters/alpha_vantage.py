@@ -4,23 +4,17 @@ import asyncio
 import logging
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, AsyncIterator, TYPE_CHECKING
-import aiohttp
+from typing import Optional, List, Dict, Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     pass
 
 from erin.market_intel.domain.interfaces import (
-    MarketDataProvider,
     ProviderId,
     AssetClass,
     DataFrequency,
     InstrumentId,
-    Quote,
-    Price,
     Bar,
-    MarketCalendar,
-    MarketDataProvider,
 )
 
 logger = logging.getLogger(__name__)
@@ -46,7 +40,6 @@ class AlphaVantageProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.EQUITY, AssetClass.FX, AssetClass.CRYPTO]
 
     @property
@@ -81,7 +74,6 @@ class AlphaVantageProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.EQUITY, AssetClass.FX, AssetClass.CRYPTO]
 
     @property
@@ -288,7 +280,6 @@ class AlphaVantageProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.EQUITY, AssetClass.FX, AssetClass.CRYPTO]
 
     @property
@@ -405,7 +396,6 @@ class AlphaVantageProvider:
 
     @property
     def supported_asset_classes(self):
-        from erin.market_intel.domain.interfaces import AssetClass
         return [AssetClass.EQUITY, AssetClass.FX, AssetClass.CRYPTO]
 
     @property

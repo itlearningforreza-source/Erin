@@ -33,7 +33,6 @@ from erin.market_intel.performance.profiling import (
     MemoryProfiler,
     AsyncProfiler,
     ProfilerManager,
-    ProfilerManager,
     create_profiler,
     create_profile_config,
 )

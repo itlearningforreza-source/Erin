@@ -1,7 +1,5 @@
 """Release Management - Version management and release automation."""
 
-import asyncio
-import hashlib
 import json
 import logging
 import os
@@ -10,12 +8,9 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Any, Callable, TYPE_CHECKING
-import asyncio
-import semver
+from typing import Dict, List, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     pass

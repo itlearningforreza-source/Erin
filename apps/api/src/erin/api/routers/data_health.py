@@ -1,14 +1,14 @@
 """Data Health Center - Operational monitoring for data pipeline."""
 
-from fastapi import APIRouter, Depends
-from typing import Dict, Any, List
-from datetime import datetime, timedelta
+from fastapi import APIRouter
+from typing import Dict, Any
+from datetime import datetime
 import asyncio
 import logging
 import duckdb
 from pathlib import Path
 
-from erin.api.core.database import get_sqlite_db, get_duckdb_db, sqlite_transaction
+from erin.api.core.database import sqlite_transaction
 from erin.api.core.config import settings
 
 router = APIRouter(prefix="", tags=["data-health"])

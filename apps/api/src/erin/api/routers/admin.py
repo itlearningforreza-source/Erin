@@ -1,8 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime
-from decimal import Decimal
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
 from erin.api.models import UserCreateAdmin, UserUpdateAdmin, LicenseUpdate

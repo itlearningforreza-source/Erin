@@ -2,13 +2,12 @@
 
 import numpy as np
 import scipy.stats as stats
-from decimal import Decimal
 from typing import Optional, List, Dict, Any, Tuple, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 import time
 
-from erin.market_intel.quant.distributions import DistributionEngine, DistributionType, create_distribution_engine
+from erin.market_intel.quant.distributions import DistributionEngine, create_distribution_engine
 
 
 class MonteCarloModel(str, Enum):

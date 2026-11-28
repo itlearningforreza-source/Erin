@@ -1,13 +1,11 @@
 """RAG Pipeline - Retrieval-Augmented Generation for financial research."""
 
-import asyncio
 import logging
 import hashlib
-import json
 from dataclasses import dataclass, field
-from datetime import datetime, date, timedelta
+from datetime import date
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Any, Callable, Tuple
+from typing import Optional, List, Dict, Any, Tuple
 from enum import Enum
 from typing import TYPE_CHECKING
 import numpy as np
@@ -15,7 +13,7 @@ import numpy as np
 if TYPE_CHECKING:
     pass
 
-from erin.market_intel.macro.news import NewsArticle, NewsCategory
+from erin.market_intel.macro.news import NewsArticle
 from erin.market_intel.macro.news import NLPProcessor
 
 logger = logging.getLogger(__name__)

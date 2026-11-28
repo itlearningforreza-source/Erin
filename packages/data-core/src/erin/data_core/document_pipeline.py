@@ -7,15 +7,13 @@ import asyncio
 import hashlib
 import io
 import json
-import logging
-import mimetypes
 import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, List, Dict, Set, Tuple, BinaryIO
+from typing import Any, Optional, List, Dict, Tuple
 from collections import defaultdict
 
 import structlog

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, List, Dict, Set, Tuple, Union
+from typing import Any, Optional, List, Dict, Set
 from collections import defaultdict
 
 import structlog

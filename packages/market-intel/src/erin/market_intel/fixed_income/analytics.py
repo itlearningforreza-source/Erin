@@ -1,14 +1,11 @@
 """Fixed Income Analytics - Bond pricing, duration, convexity, and yield curves."""
 
-import numpy as np
-import scipy.optimize as optimize
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Optional, List, Dict, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
-import warnings
 
 if TYPE_CHECKING:
     pass

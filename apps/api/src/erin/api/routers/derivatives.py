@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
-from datetime import date, datetime
+from typing import Optional, Dict, Any
+from datetime import date
 from decimal import Decimal
 
 from erin.api.core.database import get_sqlite_db, sqlite_transaction
-from erin.api.models import OptionBase, OptionPrice, OptionGreeks
+from erin.api.models import OptionPrice
 
 router = APIRouter(tags=["derivatives"])
 

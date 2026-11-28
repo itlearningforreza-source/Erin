@@ -12,7 +12,7 @@ from enum import Enum
 
 import structlog
 
-from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission, TaskPriority
+from erin.ai_intelligence.agents.base import BaseAgent, AgentConfig, AgentTask, AgentPermission
 from erin.data_core import SourceRegistry, DataIntegrityEngine
 
 logger = structlog.get_logger(__name__)

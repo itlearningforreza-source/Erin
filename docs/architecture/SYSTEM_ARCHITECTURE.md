@@ -31,7 +31,7 @@ FastAPI app  apps/api  (erin.api.main:app)  ── auth, routers
 
 ## Storage
 
-- **SQLite** `~/.erin/data/erin.db` WAL FK; `CREATE TABLE IF NOT EXISTS`, **no versioned migrations**; path `expanduser+resolve`. `sqlite_transaction` = fresh conn + autocommit. `sqlite_transaction` + `get_sqlite_db` coexist.
+- **SQLite** `~/.erin/data/erin.db` WAL FK; `CREATE TABLE IF NOT EXISTS` baseline + **versioned `schema_version` migrations**; path `expanduser+resolve`. `sqlite_transaction` = fresh conn + autocommit. `sqlite_transaction` + `get_sqlite_db` coexist.
 - **DuckDB** `~/.erin/data/erin_analytics.duckdb`; `memory_limit=2GB`,`threads=4`; `INSTALL` offline-safe; tables `raw_quotes`,`normalized_quotes`,`adjusted_quotes`,`macro_observations`,…; `~` resolved.
 - Parquet dir; LanceDB shim (unused by app); no 50GB quota enforcement; no retention/backup automation.
 

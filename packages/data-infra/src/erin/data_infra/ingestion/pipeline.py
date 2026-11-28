@@ -3,20 +3,13 @@
 import asyncio
 import logging
 from dataclasses import dataclass, field, asdict
-from datetime import datetime, date, timedelta
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Callable, AsyncIterator
+from datetime import datetime
+from typing import Optional, Dict, Any, Callable
 from enum import Enum
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from erin.market_intel.domain.interfaces import (
-        MarketDataProvider,
-        ProviderId,
-        InstrumentId,
-        Quote,
-        Bar,
-    )
+    pass
 
 logger = logging.getLogger(__name__)
 

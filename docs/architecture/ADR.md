@@ -5,11 +5,11 @@
 ## ADR-001 Modular monolith, not microservices
 **Decision:** single FastAPI process + namespace-package domains. **Rationale:** local-first, 8GB, no proven scale need (master §4). **Evidence:** `apps/api`, `packages/*`, no service mesh. **Consequences:** empty `services/`, no distributed tx. **Note:** root docs claiming Phase-15 microservices are aspirational.
 
-## ADR-002 SQLite + DuckDB, not PostgreSQL/Kafka/ClickHouse
-**Decision:** SQLite transactional + DuckDB analytical + Parquet + optional LanceDB. **Rationale:** modest hardware; simplest satisfying requirements. **Evidence:** `core/database.py`. **Contradiction:** `docker-compose` offers **unused Redis**; PostgreSQL commented; many docs claim PG/Kafka/ClickHouse. **No Redis client in app.**
+## ADR-002 SQLite + DuckDB now; PostgreSQL/Supabase only on measured need
+**Decision:** SQLite transactional + DuckDB analytical + Parquet + optional LanceDB **today**. **NOT** premature PostgreSQL/Supabase. **Rationale:** local-first, 8GB, EXPERIMENTAL, no measured bottleneck; **LEAN §12**. **Evidence:** `core/database.py`. **Contradiction noted:** `docker-compose` offers **unused Redis**; PostgreSQL commented; many docs claim PG/Kafka/ClickHouse; **no Redis client.** **LEAN §4 says PG/Supabase default when appropriate** — **conflict resolved:** migrate **only on measured need** (multi-writer/multi-instance/concurrency/size/SQLite-WAL) with tested migration+restore+perf. **No PG now.**
 
-## ADR-003 No versioned migrations (gap)
-**Decision:** `CREATE TABLE IF NOT EXISTS`. **Rationale:** simplicity. **Risk:** no schema versioning/rollback; **recommended Phase-1.5 alembic.** (dep present, not wired).
+## ADR-003 Versioned, ordered, non-destructive migrations (`schema_version`)
+**Decision:** `apps/api/src/erin/api/core/migrations.py`. `schema_version(version,name,applied_at,checksum)`; ordered `MIGRATIONS`; `SAVEPOINT` atomic; no auto-destructive; no edit applied; baseline `0001_initial_schema`. **Correction of prior ADR-003.** `alembic` available. **Note:** baseline `CREATE TABLE IF NOT EXISTS`; `schema_version` in SQLite; `init_db` applies. **Not PG; no Supabase CLI; no auto-down-migration.** **Migration test `tests/unit/test_migrations.py`.**
 
 ## ADR-004 Honest outputs over complete-looking outputs
 **Decision:** never fabricate market data, bid/ask, currency, async PENDING, zero key-rates, adjusted-vs-unadjusted; `null`/`source:"unavailable"`/`warnings`/`501`. **Evidence:** Phase-1 fixes + tests. **This is a hard rule.**

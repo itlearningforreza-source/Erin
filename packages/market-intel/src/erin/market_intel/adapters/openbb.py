@@ -8,10 +8,9 @@ from typing import Optional, List, Dict, Any, AsyncIterator, TYPE_CHECKING
 import pandas as pd
 
 if TYPE_CHECKING:
-    from openbb import OpenBB
+    pass
 
 from erin.market_intel.domain.interfaces import (
-    MarketDataProvider,
     ProviderId,
     AssetClass,
     DataFrequency,

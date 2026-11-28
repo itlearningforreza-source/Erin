@@ -3,8 +3,7 @@
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
-from typing import Any, Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, TYPE_CHECKING
 from enum import Enum
 
 if TYPE_CHECKING:

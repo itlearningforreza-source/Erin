@@ -2,13 +2,11 @@
 
 import logging
 from datetime import datetime
-from decimal import Decimal
-from typing import Optional, List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from erin.data_infra.storage.sqlite import SQLiteStorage
-    from erin.market_intel.domain.interfaces import Quote
 
 logger = logging.getLogger(__name__)
 

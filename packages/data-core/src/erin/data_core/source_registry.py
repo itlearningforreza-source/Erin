@@ -6,18 +6,17 @@ Autonomous source discovery and registry management for financial data sources.
 import asyncio
 import hashlib
 import json
-import logging
 import uuid
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, List, Dict, Literal
+from typing import Any, Optional, List, Dict
 from urllib.parse import urlparse
 
 import aiosqlite
 import structlog
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, Field, field_validator
 from pydantic_core import Url
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
