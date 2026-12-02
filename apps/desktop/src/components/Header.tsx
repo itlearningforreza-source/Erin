@@ -50,6 +50,27 @@ export function Header() {
           <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'notebook', title: 'Notebook', position: { x: 4, y: 0, w: 4, h: 6 }, isVisible: true, isFocused: false })}>
             + Notebook
           </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'dcf', title: 'DCF', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + DCF
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'optimize', title: 'Optimize', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + Optimize
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'risk', title: 'Risk', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + Risk
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'crypto', title: 'Crypto', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + Crypto
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'agents', title: 'AI Agents', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + AI Agents
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'datasources', title: 'Data Sources', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + Data Sources
+          </button>
+          <button className="px-3 py-1.5 text-sm hover:bg-base-800 rounded transition-colors" onClick={() => addPanel({ type: 'quant', title: 'Quant', position: { x: 4, y: 0, w: 5, h: 7 }, isVisible: true, isFocused: false })}>
+            + Quant
+          </button>
         </div>
       </div>
       <div className="flex items-center gap-3">

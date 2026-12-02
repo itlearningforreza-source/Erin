@@ -431,6 +431,125 @@ class ApiClient {
     const response = await this.client.get('/api/v1/ai/tools');
     return response.data;
   }
+
+  // ---- Advanced analytics: DCF ----
+  async runDCF(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/valuation/dcf', data);
+    return response.data;
+  }
+
+  // ---- Portfolio optimization ----
+  async optimizePortfolio(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/optimize/portfolio', data);
+    return response.data;
+  }
+  async getOptimizeMethods(): Promise<string[]> {
+    const response = await this.client.get('/api/v1/optimize/methods');
+    return response.data;
+  }
+
+  // ---- Risk ----
+  async calculateVaR(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/risk/var/calculate', data);
+    return response.data;
+  }
+
+  // ---- Crypto (real-time, exchange-sourced; no fabricated data) ----
+  async getCryptoTicker(symbol: string) {
+    const response = await this.client.get(`/api/v1/crypto/ticker/${encodeURIComponent(symbol)}`);
+    return response.data;
+  }
+  async getCryptoKlines(symbol: string, interval = 'hour', limit = 100) {
+    const response = await this.client.get(`/api/v1/crypto/klines/${encodeURIComponent(symbol)}`, { params: { interval, limit } });
+    return response.data;
+  }
+
+  // ---- Paper trading (simulated execution on real data; no live orders) ----
+  async createPaperAccount(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/trading/paper/accounts', data);
+    return response.data;
+  }
+  async getPaperAccount(accountId: string) {
+    const response = await this.client.get(`/api/v1/trading/paper/accounts/${accountId}`);
+    return response.data;
+  }
+  async placePaperOrder(accountId: string, data: Record<string, any>) {
+    const response = await this.client.post(`/api/v1/trading/paper/accounts/${accountId}/orders`, data);
+    return response.data;
+  }
+  async cancelPaperOrder(accountId: string, orderId: string) {
+    const response = await this.client.delete(`/api/v1/trading/paper/accounts/${accountId}/orders/${orderId}`);
+    return response.data;
+  }
+  async pushPaperPrice(accountId: string, data: Record<string, any>) {
+    const response = await this.client.post(`/api/v1/trading/paper/accounts/${accountId}/market`, data);
+    return response.data;
+  }
+  async getPaperPositions(accountId: string) {
+    const response = await this.client.get(`/api/v1/trading/paper/accounts/${accountId}/positions`);
+    return response.data;
+  }
+  async getPaperOrders(accountId: string) {
+    const response = await this.client.get(`/api/v1/trading/paper/accounts/${accountId}/orders`);
+    return response.data;
+  }
+
+  // ---- AI agents + LLM providers ----
+  async listLLMProviders() {
+    const response = await this.client.get('/api/v1/ai/providers');
+    return response.data;
+  }
+  async listAgents() {
+    const response = await this.client.get('/api/v1/ai/agents');
+    return response.data;
+  }
+  async analyzeWithAgent(agentId: string, data: Record<string, any>) {
+    const response = await this.client.post(`/api/v1/ai/agents/${agentId}/analyze`, data);
+    return response.data;
+  }
+  async aiChat(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/ai/chat', data);
+    return response.data;
+  }
+
+  // ---- Quant ----
+  async quantMonteCarlo(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/monte-carlo', data);
+    return response.data;
+  }
+  async quantPriceOption(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/options/price', data);
+    return response.data;
+  }
+  async quantFactorModel(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/factor-model', data);
+    return response.data;
+  }
+  async quantDistributionFit(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/distribution/fit', data);
+    return response.data;
+  }
+
+  async quantExoticOption(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/options/exotic', data);
+    return response.data;
+  }
+  async quantPCA(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/factor-model/pca', data);
+    return response.data;
+  }
+  async quantComponentVar(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/var/component', data);
+    return response.data;
+  }
+  async quantVarBacktest(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/var/backtest', data);
+    return response.data;
+  }
+  async quantStressTest(data: Record<string, any>) {
+    const response = await this.client.post('/api/v1/quant/stress-test', data);
+    return response.data;
+  }
 }
 
 export const api = new ApiClient();

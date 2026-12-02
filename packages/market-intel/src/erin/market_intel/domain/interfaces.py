@@ -15,6 +15,7 @@ class ProviderId(str, Enum):
     FRED = "fred"
     ALPHA_VANTAGE = "alpha_vantage"
     POLYGON = "polygon"
+    BINANCE = "binance"
     TWELVE_DATA = "twelve_data"
     MANUAL = "manual"
     SEC_EDGAR = "sec_edgar"

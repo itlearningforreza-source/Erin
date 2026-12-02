@@ -64,6 +64,9 @@ class OptimizationConfig:
     # Risk Parity
     risk_budget: Optional[Dict[str, float]] = None
     
+    # Annualization
+    periods_per_year: int = 252
+
     # Solver options
     solver: str = "SLSQP"
     max_iter: int = 1000
@@ -140,7 +143,7 @@ class OptimizationEngine:
         
         # Target return constraint
         if config.target_return is not None and self._returns is not None:
-            mu = np.mean(self._returns, axis=1) * 252  # Annualize
+            mu = np.mean(self._returns, axis=0) * config.periods_per_year  # Annualize
             constraints.append({
                 'type': 'eq',
                 'fun': lambda w: w @ mu - config.target_return
@@ -279,7 +282,7 @@ class OptimizationEngine:
         """Run portfolio optimization."""
         
         n_assets = len(self._assets)
-        mu = np.mean(self._returns, axis=0) * 252  # Annualized returns per asset
+        mu = np.mean(self._returns, axis=0) * config.periods_per_year  # Annualized returns per asset
         
         # Prepare constraints and bounds
         constraints = self._prepare_constraints(config, n_assets)
@@ -294,7 +297,7 @@ class OptimizationEngine:
         tc = config.transaction_cost_bps / 10000.0  # Convert bps to decimal
         
         # Select objective function
-        if config.method == OptimizationMethod.MEAN_VARIANCE:
+        if config.method in (OptimizationMethod.MEAN_VARIANCE, OptimizationMethod.MAX_UTILITY):
             objective = lambda w: self._mean_variance_objective(
                 w, mu, config.risk_aversion, tc, current_w
             )
@@ -470,7 +473,7 @@ class OptimizationEngine:
         final_weights = final_weights / np.sum(final_weights)
         
         # Metrics
-        mu = np.mean(self._returns, axis=1) * 252
+        mu = np.mean(self._returns, axis=0) * config.periods_per_year
         port_return = float(final_weights @ mu)
         port_risk = float(np.sqrt(final_weights @ self._cov_matrix @ final_weights))
         
@@ -500,7 +503,7 @@ class OptimizationEngine:
         """Generate efficient frontier."""
         
         # Min and max return
-        mu = np.mean(self._returns, axis=1) * 252
+        mu = np.mean(self._returns, axis=0) * 252
         min_ret = np.min(mu)
         max_ret = np.max(mu)
         

@@ -287,6 +287,24 @@ class PaperTradingEngine:
         
         self.logger.info("Paper trading engine started")
     
+    async def _order_worker(self):
+        """Background worker draining the order queue.
+
+        Order execution itself happens synchronously in ``_check_orders`` on
+        each market update; this worker exists so ``start()`` has a live task
+        and so callers may ``put_nowait`` order events onto ``_order_queue``
+        for serialized processing. It never fabricates fills.
+        """
+        while self._running:
+            try:
+                item = await asyncio.wait_for(self._order_queue.get(), timeout=0.5)
+            except asyncio.TimeoutError:
+                continue
+            except asyncio.CancelledError:
+                raise
+            # Currently no producer enqueues items; nothing to do with `item`.
+            self._order_queue.task_done()
+
     async def stop(self):
         """Stop the paper trading engine."""
         self._running = False
