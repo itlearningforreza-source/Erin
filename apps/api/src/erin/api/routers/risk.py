@@ -10,6 +10,9 @@ from erin.api.models import (
 import secrets
 from erin.api.routers.auth import get_current_user
 from fastapi import Body
+from pydantic import Field
+import numpy as np
+from decimal import Decimal
 
 router = APIRouter(tags=["risk"])
 
@@ -45,17 +48,75 @@ async def get_var_model(model_id: str, db = Depends(get_sqlite_db)):
             raise HTTPException(status_code=404, detail="VaR model not found")
         return VaRModelResponse(**dict(model))
 
-@router.post("/var/calculate", response_model=Dict[str, str], status_code=status.HTTP_202_ACCEPTED)
+class VaRCalculateRequest(BaseModel):
+    """VaR calculation request. No fabricated returns; caller supplies data."""
+    portfolio_returns: List[float] = Field(..., description="Periodic portfolio returns (e.g. daily). >=30 obs required.")
+    portfolio_value: float = Field(..., gt=0, description="Current portfolio value (currency units).")
+    method: str = Field("HISTORICAL", description="HISTORICAL|PARAMETRIC|PARAMETRIC_EWMA|MONTE_CARLO|CORNISH_FISHER|EXTREME_VALUE")
+    confidence_level: float = Field(0.95, gt=0, lt=1)
+    horizon_days: int = Field(1, ge=1)
+    lookback_days: int = Field(252, ge=30)
+    n_simulations: int = Field(10000, ge=1000, le=1_000_000)
+    lambda_ewma: float = Field(0.94, gt=0, lt=1)
+    currency: str = "USD"
+    portfolio_id: Optional[str] = None
+
+@router.post("/var/calculate", response_model=Dict[str, Any])
 async def calculate_var(
-    model_id: str = Body(...),
-    portfolio_id: str = Body(...),
-    as_of_date: date = Body(...),
+    req: VaRCalculateRequest,
     current_user = Depends(get_current_user),
     db = Depends(get_sqlite_db)
 ):
-    # Honest: no VaR job pipeline is wired; do NOT fabricate result_id + PENDING.
-    # Use erin.market_intel.risk.var_engine directly on portfolio returns.
-    raise HTTPException(status_code=501, detail="VaR calculation endpoint not wired; no result created. Use erin.market_intel.risk.var_engine.")
+    """Calculate VaR + Expected Shortfall with a real `VaREngine`.
+
+    Returns honest error on insufficient data; nothing is fabricated.
+    NOTE: This computes risk; it does NOT create/store a var_results row and
+    returns the result synchronously (no async job pipeline).
+    """
+    from erin.market_intel.risk.var_engine import VaRConfig, VaREngine, VaRMethod
+
+    returns = np.asarray(req.portfolio_returns, dtype=float)
+    if returns.size < 30:
+        raise HTTPException(status_code=422, detail="Insufficient data for VaR (minimum 30 observations).")
+    if not np.isfinite(returns).all():
+        raise HTTPException(status_code=422, detail="portfolio_returns contain NaN/inf.")
+    try:
+        method = VaRMethod(req.method.upper())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Unknown VaR method '{req.method}'.") from exc
+
+    config = VaRConfig(
+        method=method,
+        confidence_level=Decimal(str(req.confidence_level)),
+        horizon_days=req.horizon_days,
+        lambda_ewma=Decimal(str(req.lambda_ewma)),
+        n_simulations=req.n_simulations,
+        lookback_days=req.lookback_days,
+    )
+    engine = VaREngine()
+    try:
+        var_value, es_value, details = engine.calculate_var(
+            returns, Decimal(str(req.portfolio_value)), config
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {
+        "portfolio_id": req.portfolio_id,
+        "method": method.value,
+        "confidence_level": req.confidence_level,
+        "horizon_days": req.horizon_days,
+        "lookback_days": req.lookback_days,
+        "n_observations": int(returns.size),
+        "portfolio_value": req.portfolio_value,
+        "var_value": float(var_value),
+        "es_value": float(es_value) if es_value is not None else None,
+        "var_currency": req.currency,
+        "es_currency": req.currency,
+        "var_pct": float(var_value) / req.portfolio_value,
+        "details": _jsonable(details),
+        "note": "Risk estimate from supplied returns only; not investment advice; past != future.",
+    }
 
 @router.get("/var/results/{result_id}", response_model=VaRResult)
 async def get_var_result(result_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
@@ -115,3 +176,20 @@ async def create_stress_test(test: StressTestCreate, current_user = Depends(get_
 async def get_stress_test(test_id: str, current_user = Depends(get_current_user), db = Depends(get_sqlite_db)):
     raise HTTPException(status_code=404, detail="Not implemented")
 
+
+
+def _jsonable(obj):
+    """Best-effort convert numpy/Decimal to JSON-safe primitives."""
+    import numpy as _np
+    from decimal import Decimal as _Dec
+    if isinstance(obj, dict):
+        return {k: _jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_jsonable(v) for v in obj]
+    if isinstance(obj, _np.ndarray):
+        return [_jsonable(v) for v in obj.tolist()]
+    if isinstance(obj, (_np.floating, _np.integer)):
+        return obj.item()
+    if isinstance(obj, _Dec):
+        return float(obj)
+    return obj

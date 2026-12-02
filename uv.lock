@@ -1063,6 +1063,12 @@ source = { editable = "packages/ai-intelligence" }
 name = "erin-api"
 version = "0.1.0"
 source = { editable = "apps/api" }
+dependencies = [
+    { name = "erin-market-intel" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "erin-market-intel", editable = "packages/market-intel" }]
 
 [[package]]
 name = "erin-data-core"

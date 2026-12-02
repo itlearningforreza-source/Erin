@@ -733,10 +733,10 @@ class MonteCarloEngine:
         # Backward induction
         for t in range(n_steps - 1, 0, -1):
             current_spots = paths[:, t]
-            continuation_mask = (
-                (option_type.lower() == 'put' and current_spots < K) or
-                (option_type.lower() == 'call' and current_spots > K)
-            )
+            if option_type.lower() == 'put':
+                continuation_mask = current_spots < K
+            else:
+                continuation_mask = current_spots > K
             
             if np.any(continuation_mask):
                 # Regression

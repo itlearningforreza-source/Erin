@@ -53,8 +53,49 @@ async def price_option(
     dividend_yield: Optional[Decimal] = Query(None),
     db = Depends(get_sqlite_db)
 ):
-    # In a real implementation, this would call the pricing engine
-    raise HTTPException(status_code=501, detail="Not implemented")
+    """Price a stored option. Honest: option must exist in `options`; no fabricated terms.
+
+    Uses caller-supplied `spot`/`rate`/`vol`/`dividend_yield`; strike +
+    expiry + type come from the stored option. `T=(expiration-today)/365`.
+    """
+    from erin.market_intel.derivatives.analytics import (
+        BinomialTree, BlackScholesMerton, OptionType,
+    )
+    from erin.api.models import OptionGreeks, OptionPrice
+
+    with sqlite_transaction() as conn:
+        cursor = conn.execute("SELECT * FROM options WHERE figi = ?", (figi,))
+        opt = cursor.fetchone()
+    if not opt:
+        raise HTTPException(status_code=404, detail="Option not found")
+
+    otype = OptionType.CALL if str(opt["option_type"]).upper() == "CALL" else OptionType.PUT
+    K = Decimal(str(opt["strike"]))
+    # expiry
+    exp = opt["expiration"]
+    if isinstance(exp, str):
+        exp_date = date.fromisoformat(exp[:10])
+    else:
+        exp_date = exp
+    days = (exp_date - date.today()).days
+    T = Decimal(str(max(days, 0))) / Decimal("365")
+    q = dividend_yield if dividend_yield is not None else Decimal("0")
+    m = model.upper()
+    if m not in ("BSM", "BINOMIAL"):
+        raise HTTPException(status_code=422, detail="model must be BSM or BINOMIAL")
+
+    if m == "BSM":
+        price = BlackScholesMerton.price(otype, spot, K, T, rate, q, vol)
+        g = BlackScholesMerton.greeks(otype, spot, K, T, rate, q, vol)
+    else:
+        price, g = BinomialTree.price(otype, spot, K, T, rate, q, vol)
+
+    return OptionPrice(
+        price=price,
+        greeks=OptionGreeks(
+            delta=g.delta, gamma=g.gamma, vega=g.vega, theta=g.theta, rho=g.rho
+        ),
+    )
 
 @router.get("/vol-surfaces", response_model=Dict[str, Any])
 async def get_vol_surfaces(

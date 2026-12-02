@@ -6,7 +6,7 @@ import uvicorn
 from erin.api.core.config import settings
 from erin.api.core.database import init_db, get_sqlite_connection
 from erin.api.middleware.rate_limit import RateLimitMiddleware
-from erin.api.routers import auth, market_data, instruments, watchlists, companies, valuation, portfolios, risk, fixed_income, derivatives, workspace, ai, admin, data_health
+from erin.api.routers import auth, market_data, instruments, watchlists, companies, valuation, portfolios, risk, fixed_income, derivatives, workspace, ai, admin, data_health, optimization, trading, crypto, ai_agents, quant, quant_features
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -56,6 +56,12 @@ app.include_router(fixed_income.router, prefix="/api/v1/fixed-income", tags=["fi
 app.include_router(derivatives.router, prefix="/api/v1/derivatives", tags=["derivatives"])
 app.include_router(workspace.router, prefix="/api/v1/workspace", tags=["workspace"])
 app.include_router(ai.router, prefix="/api/v1/ai", tags=["ai"])
+app.include_router(ai_agents.router, prefix="/api/v1/ai", tags=["ai"])
+app.include_router(optimization.router, prefix="/api/v1/optimize", tags=["optimization"])
+app.include_router(quant.router, prefix="/api/v1/quant", tags=["quant"])
+app.include_router(quant_features.router, prefix="/api/v1/quant", tags=["quant"])
+app.include_router(trading.router, prefix="/api/v1/trading", tags=["trading"])
+app.include_router(crypto.router, prefix="/api/v1/crypto", tags=["crypto"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
 app.include_router(data_health.router, prefix="/api/v1/admin/health/data", tags=["data-health"])
 

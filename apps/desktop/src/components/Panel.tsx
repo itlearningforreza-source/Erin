@@ -137,6 +137,13 @@ import { WatchlistPanel } from './WatchlistPanel';
 import { ScreenerPanel } from './ScreenerPanel';
 import { ChartPanel } from './ChartPanel';
 import { useTheme } from '../contexts/ThemeContext';
+import { DCFPanel } from './DCFPanel';
+import { OptimizationPanel } from './OptimizationPanel';
+import { RiskPanel } from './RiskPanel';
+import { CryptoPanel } from './CryptoPanel';
+import { AgentsPanel } from './AgentsPanel';
+import { DataSourcesPanel } from './DataSourcesPanel';
+import { QuantPanel } from './QuantPanel';
 
 function renderPanelContent(panel: PanelConfig) {
   switch (panel.type) {
@@ -152,6 +159,20 @@ function renderPanelContent(panel: PanelConfig) {
       return <NotebookPanel />;
     case 'settings':
       return <SettingsPanel />;
+    case 'dcf':
+      return <DCFPanel />;
+    case 'optimize':
+      return <OptimizationPanel />;
+    case 'risk':
+      return <RiskPanel />;
+    case 'crypto':
+      return <CryptoPanel />;
+    case 'agents':
+      return <AgentsPanel />;
+    case 'datasources':
+      return <DataSourcesPanel />;
+    case 'quant':
+      return <QuantPanel />;
     default:
       return <div className="p-4 text-center text-base-500">Panel: {panel.title}</div>;
   }
